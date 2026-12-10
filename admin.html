@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>42type Admin — Subjects &amp; Solutions</title>
+	<style>
+		:root {
+			--bg: #18181b;
+			--surface: #202024;
+			--surface-border: #27272a;
+			--text: #e4e4e7;
+			--text-sub: #a1a1aa;
+			--muted: #71717a;
+			--accent: #e2b714;
+			--accent-dim: rgba(226, 183, 20, 0.14);
+			--error: #ef4444;
+			--error-dim: rgba(239, 68, 68, 0.14);
+			--ok: #22c55e;
+			--font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+			--font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+		}
+
+		* { box-sizing: border-box; margin: 0; padding: 0; }
+
+		html, body {
+			height: 100%;
+			background: var(--bg);
+			color: var(--text);
+			font-family: var(--font-sans);
+			-webkit-font-smoothing: antialiased;
+		}
+
+		body {
+			display: flex;
+			flex-direction: column;
+			min-height: 100vh;
+		}
+
+		.topbar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			padding: 1rem 1.5rem;
+			border-bottom: 1px solid var(--surface-border);
+			background: var(--surface);
+			flex-wrap: wrap;
+		}
+
+		.brand {
+			display: flex;
+			align-items: center;
+			gap: 0.6rem;
+			font-family: var(--font-mono);
+			font-size: 1rem;
+			font-weight: 700;
+		}
+
+		.brand-badge {
+			color: var(--bg);
+			background: var(--accent);
+			padding: 0.12rem 0.45rem;
+			border-radius: 4px;
+			font-size: 0.82rem;
+		}
+
+		.top-actions {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			flex-wrap: wrap;
+		}
+
+		.btn {
+			background: transparent;
+			border: 1px solid var(--surface-border);
+			color: var(--text-sub);
+			font-family: var(--font-mono);
+			font-size: 0.78rem;
+			padding: 0.45rem 0.75rem;
+			border-radius: 6px;
+			cursor: pointer;
+			text-decoration: none;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.35rem;
+			transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+		}
+
+		.btn:hover {
+			border-color: var(--muted);
+			color: var(--text);
+			background: var(--bg);
+		}
+
+		.btn-primary {
+			background: var(--accent);
+			border-color: var(--accent);
+			color: var(--bg);
+			font-weight: 700;
+		}
+
+		.btn-primary:hover {
+			background: var(--accent);
+			border-color: var(--accent);
+			color: var(--bg);
+			filter: brightness(1.08);
+		}
+
+		.btn-danger:hover {
+			border-color: var(--error);
+			color: var(--error);
+		}
+
+		.layout {
+			flex: 1;
+			display: grid;
+			grid-template-columns: 320px 1fr;
+			min-height: 0;
+		}
+
+		/* Sidebar */
+		.sidebar {
+			border-right: 1px solid var(--surface-border);
+			display: flex;
+			flex-direction: column;
+			min-height: 0;
+			max-height: calc(100vh - 62px);
+		}
+
+		.sidebar-controls {
+			padding: 0.9rem;
+			border-bottom: 1px solid var(--surface-border);
+			display: flex;
+			flex-direction: column;
+			gap: 0.6rem;
+		}
+
+		.search-input {
+			width: 100%;
+			background: var(--bg);
+			border: 1px solid var(--surface-border);
+			color: var(--text);
+			font-family: var(--font-mono);
+			font-size: 0.82rem;
+			padding: 0.5rem 0.7rem;
+			border-radius: 6px;
+			outline: none;
+		}
+
+		.search-input:focus {
+			border-color: var(--accent);
+		}
+
+		.tabs {
+			display: flex;
+			gap: 0.35rem;
+			flex-wrap: wrap;
+		}
+
+		.tab {
+			background: var(--bg);
+			border: 1px solid var(--surface-border);
+			color: var(--muted);
+			font-family: var(--font-mono);
+			font-size: 0.72rem;
+			padding: 0.25rem 0.5rem;
+			border-radius: 5px;
+			cursor: pointer;
+		}
+
+		.tab.active {
+			background: var(--accent);
+			border-color: var(--accent);
+			color: var(--bg);
+			font-weight: 700;
+		}
+
+		.project-list {
+			flex: 1;
+			overflow-y: auto;
+			padding: 0.6rem;
+			display: flex;
+			flex-direction: column;
+			gap: 0.35rem;
+		}
+
+		.project-item {
+			width: 100%;
+			background: transparent;
+			border: 1px solid transparent;
+			border-radius: 6px;
+			padding: 0.55rem 0.65rem;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			cursor: pointer;
+			text-align: left;
+			font-family: var(--font-mono);
+			color: var(--text-sub);
+		}
+
+		.project-item:hover {
+			background: var(--surface);
+			color: var(--text);
+		}
+
+		.project-item.active {
+			background: var(--accent-dim);
+			border-color: rgba(226, 183, 20, 0.4);
+			color: var(--text);
+		}
+
+		.item-left {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			min-width: 0;
+		}
+
+		.item-num {
+			font-size: 0.72rem;
+			color: var(--muted);
+			min-width: 2.3ch;
+		}
+
+		.item-title {
+			font-size: 0.84rem;
+			font-weight: 600;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.item-badges {
+			display: flex;
+			align-items: center;
+			gap: 0.35rem;
+			flex-shrink: 0;
+		}
+
+		.badge-group {
+			font-size: 0.68rem;
+			color: var(--muted);
+			background: var(--surface);
+			border: 1px solid var(--surface-border);
+			padding: 0.05rem 0.32rem;
+			border-radius: 4px;
+		}
+
+		.badge-edited {
+			font-size: 0.66rem;
+			color: var(--accent);
+			background: var(--accent-dim);
+			padding: 0.05rem 0.32rem;
+			border-radius: 4px;
+			font-weight: 700;
+		}
+
+		/* Editor */
+		.editor {
+			padding: 1.5rem 2rem;
+			display: flex;
+			flex-direction: column;
+			gap: 1.15rem;
+			overflow-y: auto;
+			max-height: calc(100vh - 62px);
+		}
+
+		.editor-row {
+			display: grid;
+			grid-template-columns: 1fr 180px;
+			gap: 1rem;
+		}
+
+		.field {
+			display: flex;
+			flex-direction: column;
+			gap: 0.4rem;
+		}
+
+		.field-header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+		}
+
+		label {
+			font-family: var(--font-mono);
+			font-size: 0.75rem;
+			color: var(--text-sub);
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
+
+		.input, .textarea, .select {
+			width: 100%;
+			background: var(--surface);
+			border: 1px solid var(--surface-border);
+			color: var(--text);
+			border-radius: 8px;
+			padding: 0.65rem 0.85rem;
+			outline: none;
+			font-size: 0.9rem;
+		}
+
+		.input:focus, .textarea:focus, .select:focus {
+			border-color: var(--accent);
+		}
+
+		.input, .select {
+			font-family: var(--font-mono);
+		}
+
+		.textarea-subject {
+			font-family: var(--font-sans);
+			min-height: 76px;
+			resize: vertical;
+			line-height: 1.45;
+		}
+
+		.textarea-code {
+			font-family: var(--font-mono);
+			font-size: 0.92rem;
+			line-height: 1.65;
+			min-height: 320px;
+			resize: vertical;
+			tab-size: 4;
+			-moz-tab-size: 4;
+			white-space: pre;
+		}
+
+		.code-meta {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			font-family: var(--font-mono);
+			font-size: 0.74rem;
+			color: var(--muted);
+		}
+
+		.norm-warn {
+			color: var(--accent);
+		}
+
+		.norm-ok {
+			color: var(--ok);
+		}
+
+		.editor-actions {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+			flex-wrap: wrap;
+			padding-top: 0.25rem;
+		}
+
+		.editor-actions-left, .editor-actions-right {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			flex-wrap: wrap;
+		}
+
+		.toast {
+			position: fixed;
+			bottom: 1.25rem;
+			right: 1.25rem;
+			background: var(--surface);
+			border: 1px solid var(--accent);
+			color: var(--text);
+			font-family: var(--font-mono);
+			font-size: 0.8rem;
+			padding: 0.6rem 1rem;
+			border-radius: 8px;
+			opacity: 0;
+			transform: translateY(8px);
+			pointer-events: none;
+			transition: opacity 150ms ease, transform 150ms ease;
+			z-index: 100;
+		}
+
+		.toast.show {
+			opacity: 1;
+			transform: translateY(0);
+		}
+
+		@media (max-width: 820px) {
+			.layout {
+				grid-template-columns: 1fr;
+			}
+			.sidebar {
+				max-height: 260px;
+				border-right: none;
+				border-bottom: 1px solid var(--surface-border);
+			}
+			.editor {
+				max-height: none;
+				padding: 1.25rem;
+			}
+			.editor-row {
+				grid-template-columns: 1fr;
+			}
+		}
+	</style>
+</head>
+<body>
+	<header class="topbar">
+		<div class="brand">
+			<span class="brand-badge">42</span>
+			<span>admin</span>
+		</div>
+		<div class="top-actions">
+			<a href="index.html" class="btn">← Practice App</a>
+			<button type="button" class="btn" id="new-btn">+ New Project</button>
+			<button type="button" class="btn" id="copy-js-btn">Copy levels.js</button>
+			<button type="button" class="btn" id="export-json-btn">Export JSON</button>
+			<button type="button" class="btn" id="import-json-btn">Import JSON</button>
+			<input type="file" id="import-file-input" accept=".json" style="display:none" />
+			<button type="button" class="btn btn-danger" id="reset-all-btn">Reset All</button>
+		</div>
+	</header>
+
+	<div class="layout">
+		<aside class="sidebar">
+			<div class="sidebar-controls">
+				<input type="text" class="search-input" id="search-input" placeholder="Search title or subject..." />
+				<div class="tabs" id="group-tabs"></div>
+			</div>
+			<div class="project-list" id="project-list"></div>
+		</aside>
+
+		<main class="editor">
+			<div class="editor-row">
+				<div class="field">
+					<label for="edit-title">Project Title</label>
+					<input type="text" class="input" id="edit-title" />
+				</div>
+				<div class="field">
+					<label for="edit-group">Level Group</label>
+					<select class="select" id="edit-group">
+						<option value="Level_01">Level_01</option>
+						<option value="Level_02">Level_02</option>
+						<option value="Level_03">Level_03</option>
+						<option value="Level_04">Level_04</option>
+						<option value="Custom">Custom</option>
+					</select>
+				</div>
+			</div>
+
+			<div class="field">
+				<label for="edit-subject">Subject Description</label>
+				<textarea class="textarea textarea-subject" id="edit-subject"></textarea>
+			</div>
+
+			<div class="field">
+				<div class="field-header">
+					<label for="edit-code">C Solution (Tab inserts \t)</label>
+					<div class="code-meta">
+						<span id="code-stats">0 lines · 0 chars</span>
+						<span id="norm-status"></span>
+						<button type="button" class="btn" id="fix-tabs-btn" style="padding:0.2rem 0.5rem;font-size:0.72rem;">Spaces → Tabs</button>
+					</div>
+				</div>
+				<textarea class="textarea textarea-code" id="edit-code" spellcheck="false"></textarea>
+			</div>
+
+			<div class="editor-actions">
+				<div class="editor-actions-left">
+					<button type="button" class="btn btn-primary" id="save-btn">Save Changes (Ctrl+S)</button>
+					<a href="index.html" class="btn" id="practice-link">Practice This Level →</a>
+				</div>
+				<div class="editor-actions-right">
+					<button type="button" class="btn" id="revert-btn">Revert Project</button>
+					<button type="button" class="btn btn-danger" id="delete-btn">Delete</button>
+				</div>
+			</div>
+		</main>
+	</div>
+
+	<div class="toast" id="toast"></div>
+
+	<script src="levels.js"></script>
+	<script>
+		const CUSTOM_LEVELS_KEY = "42type_custom_levels_v1";
+		const defaultLevels = levelsData.map((item) => ({ ...item }));
+		let workingLevels = loadWorkingLevels();
+		let selectedIndex = 0;
+		let activeGroup = "All";
+		let searchQuery = "";
+
+		const searchInput = document.getElementById("search-input");
+		const groupTabsEl = document.getElementById("group-tabs");
+		const projectListEl = document.getElementById("project-list");
+		const editTitle = document.getElementById("edit-title");
+		const editGroup = document.getElementById("edit-group");
+		const editSubject = document.getElementById("edit-subject");
+		const editCode = document.getElementById("edit-code");
+		const codeStats = document.getElementById("code-stats");
+		const normStatus = document.getElementById("norm-status");
+		const practiceLink = document.getElementById("practice-link");
+		const toastEl = document.getElementById("toast");
+
+		let toastTimer = null;
+
+		function showToast(msg) {
+			toastEl.textContent = msg;
+			toastEl.classList.add("show");
+			clearTimeout(toastTimer);
+			toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+		}
+
+		function loadWorkingLevels() {
+			try {
+				const raw = localStorage.getItem(CUSTOM_LEVELS_KEY);
+				if (raw) {
+					const parsed = JSON.parse(raw);
+					if (Array.isArray(parsed) && parsed.length > 0) {
+						return parsed.map((item, idx) => ({ ...item, level: idx + 1 }));
+					}
+				}
+			} catch {}
+			return defaultLevels.map((item) => ({ ...item }));
+		}
+
+		function persistWorkingLevels() {
+			const normalized = workingLevels.map((item, idx) => ({
+				level: idx + 1,
+				group: item.group || "Custom",
+				title: item.title,
+				subject: item.subject,
+				code: item.code
+			}));
+			workingLevels = normalized;
+			localStorage.setItem(CUSTOM_LEVELS_KEY, JSON.stringify(normalized));
+		}
+
+		function isModified(project) {
+			const orig = defaultLevels.find((d) => d.title === project.title);
+			if (!orig) return true;
+			return (
+				orig.subject !== project.subject ||
+				orig.code !== project.code ||
+				(orig.group || "") !== (project.group || "")
+			);
+		}
+
+		function renderTabs() {
+			const groups = ["All", ...new Set(workingLevels.map((p) => p.group).filter(Boolean))];
+			groupTabsEl.innerHTML = "";
+			groups.forEach((grp) => {
+				const btn = document.createElement("button");
+				btn.type = "button";
+				btn.className = "tab" + (activeGroup === grp ? " active" : "");
+				btn.textContent = grp.replace("_", " ");
+				btn.addEventListener("click", () => {
+					activeGroup = grp;
+					renderTabs();
+					renderList();
+				});
+				groupTabsEl.appendChild(btn);
+			});
+		}
+
+		function renderList() {
+			projectListEl.innerHTML = "";
+			const q = searchQuery.toLowerCase();
+
+			workingLevels.forEach((p, idx) => {
+				if (activeGroup !== "All" && p.group !== activeGroup) return;
+				if (q && !p.title.toLowerCase().includes(q) && !p.subject.toLowerCase().includes(q)) return;
+
+				const btn = document.createElement("button");
+				btn.type = "button";
+				btn.className = "project-item" + (idx === selectedIndex ? " active" : "");
+
+				const left = document.createElement("div");
+				left.className = "item-left";
+				left.innerHTML = `<span class="item-num">#${p.level}</span><span class="item-title">${escapeHtml(p.title)}</span>`;
+
+				const badges = document.createElement("div");
+				badges.className = "item-badges";
+				if (isModified(p)) {
+					badges.innerHTML += `<span class="badge-edited">edited</span>`;
+				}
+				if (p.group) {
+					badges.innerHTML += `<span class="badge-group">${escapeHtml(p.group.replace("Level_", "L"))}</span>`;
+				}
+
+				btn.appendChild(left);
+				btn.appendChild(badges);
+				btn.addEventListener("click", () => selectProject(idx));
+				projectListEl.appendChild(btn);
+			});
+		}
+
+		function escapeHtml(str) {
+			return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+		}
+
+		function selectProject(idx) {
+			selectedIndex = Math.max(0, Math.min(workingLevels.length - 1, idx));
+			const p = workingLevels[selectedIndex];
+			if (!p) return;
+
+			editTitle.value = p.title;
+			editGroup.value = ["Level_01", "Level_02", "Level_03", "Level_04", "Custom"].includes(p.group) ? p.group : "Custom";
+			editSubject.value = p.subject;
+			editCode.value = p.code;
+			practiceLink.href = `index.html?level=${selectedIndex}`;
+
+			updateCodeStats();
+			renderList();
+		}
+
+		function updateCodeStats() {
+			const val = editCode.value;
+			const lines = val ? val.split("\n").length : 0;
+			codeStats.textContent = `${lines} lines · ${val.length} chars`;
+
+			const hasLeadingSpaces = /^ +/m.test(val);
+			if (hasLeadingSpaces) {
+				normStatus.textContent = "Leading spaces found";
+				normStatus.className = "norm-warn";
+			} else {
+				normStatus.textContent = "Tabs OK";
+				normStatus.className = "norm-ok";
+			}
+		}
+
+		function saveCurrentProject() {
+			const p = workingLevels[selectedIndex];
+			if (!p) return;
+			p.title = editTitle.value.trim() || "untitled";
+			p.group = editGroup.value;
+			p.subject = editSubject.value.trim();
+			p.code = editCode.value.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+			editCode.value = p.code;
+
+			persistWorkingLevels();
+			updateCodeStats();
+			renderTabs();
+			renderList();
+			showToast(`Saved "${p.title}"`);
+		}
+
+		// Tab key inserts \t in code editor
+		editCode.addEventListener("keydown", (e) => {
+			if (e.key === "Tab") {
+				e.preventDefault();
+				const start = editCode.selectionStart;
+				const end = editCode.selectionEnd;
+				editCode.value = editCode.value.slice(0, start) + "\t" + editCode.value.slice(end);
+				editCode.selectionStart = editCode.selectionEnd = start + 1;
+				updateCodeStats();
+			}
+		});
+
+		editCode.addEventListener("input", updateCodeStats);
+
+		searchInput.addEventListener("input", (e) => {
+			searchQuery = e.target.value.trim();
+			renderList();
+		});
+
+		document.getElementById("save-btn").addEventListener("click", saveCurrentProject);
+
+		document.addEventListener("keydown", (e) => {
+			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+				e.preventDefault();
+				saveCurrentProject();
+			}
+		});
+
+		document.getElementById("fix-tabs-btn").addEventListener("click", () => {
+			editCode.value = editCode.value.replace(/^( {4})+/gm, (m) => "\t".repeat(m.length / 4));
+			updateCodeStats();
+			showToast("Converted 4-space indents to tabs");
+		});
+
+		document.getElementById("new-btn").addEventListener("click", () => {
+			const newProj = {
+				level: workingLevels.length + 1,
+				group: activeGroup !== "All" ? activeGroup : "Custom",
+				title: `new_project_${workingLevels.length + 1}`,
+				subject: "Describe the 42 task here.",
+				code: "int\tmain(void)\n{\n\treturn (0);\n}"
+			};
+			workingLevels.push(newProj);
+			persistWorkingLevels();
+			renderTabs();
+			selectProject(workingLevels.length - 1);
+			showToast("Added new project");
+		});
+
+		document.getElementById("revert-btn").addEventListener("click", () => {
+			const current = workingLevels[selectedIndex];
+			const orig = defaultLevels.find((d) => d.title === current.title);
+			if (!orig) {
+				showToast("No default found for custom project");
+				return;
+			}
+			workingLevels[selectedIndex] = { ...orig, level: selectedIndex + 1 };
+			persistWorkingLevels();
+			selectProject(selectedIndex);
+			showToast(`Reverted "${orig.title}"`);
+		});
+
+		document.getElementById("delete-btn").addEventListener("click", () => {
+			if (workingLevels.length <= 1) {
+				showToast("Cannot delete the last project");
+				return;
+			}
+			const removed = workingLevels.splice(selectedIndex, 1)[0];
+			persistWorkingLevels();
+			renderTabs();
+			selectProject(Math.min(selectedIndex, workingLevels.length - 1));
+			showToast(`Deleted "${removed.title}"`);
+		});
+
+		document.getElementById("reset-all-btn").addEventListener("click", () => {
+			if (!confirm("Reset all subjects and solutions back to levels.js defaults?")) return;
+			localStorage.removeItem(CUSTOM_LEVELS_KEY);
+			workingLevels = defaultLevels.map((item) => ({ ...item }));
+			renderTabs();
+			selectProject(0);
+			showToast("Reset all projects to defaults");
+		});
+
+		document.getElementById("copy-js-btn").addEventListener("click", async () => {
+			const js = "const levelsData = " + JSON.stringify(workingLevels, null, "\t") + ";\n";
+			try {
+				await navigator.clipboard.writeText(js);
+				showToast("Copied levels.js to clipboard!");
+			} catch {
+				showToast("Clipboard blocked — use Export JSON instead");
+			}
+		});
+
+		document.getElementById("export-json-btn").addEventListener("click", () => {
+			const blob = new Blob([JSON.stringify(workingLevels, null, 2)], { type: "application/json" });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = "42type-levels.json";
+			a.click();
+			URL.revokeObjectURL(url);
+			showToast("Exported 42type-levels.json");
+		});
+
+		const importInput = document.getElementById("import-file-input");
+		document.getElementById("import-json-btn").addEventListener("click", () => importInput.click());
+		importInput.addEventListener("change", async (e) => {
+			const file = e.target.files[0];
+			if (!file) return;
+			try {
+				const parsed = JSON.parse(await file.text());
+				if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("Invalid format");
+				workingLevels = parsed.map((item, idx) => ({ ...item, level: idx + 1 }));
+				persistWorkingLevels();
+				renderTabs();
+				selectProject(0);
+				showToast(`Imported ${workingLevels.length} projects`);
+			} catch {
+				showToast("Invalid JSON file");
+			}
+			importInput.value = "";
+		});
+
+		// Boot
+		renderTabs();
+		selectProject(0);
+	</script>
+</body>
+</html>
