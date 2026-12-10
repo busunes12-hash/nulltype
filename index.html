@@ -144,6 +144,60 @@
 			line-height: 1.45;
 		}
 
+		.level-switcher {
+			margin-left: auto;
+			display: flex;
+			align-items: center;
+			gap: 0.35rem;
+		}
+
+		.btn-icon {
+			background: var(--surface);
+			border: 1px solid var(--surface-border);
+			color: var(--text-sub);
+			font-family: var(--font-mono);
+			font-size: 1rem;
+			line-height: 1;
+			width: 30px;
+			height: 30px;
+			border-radius: 6px;
+			cursor: pointer;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+		}
+
+		.btn-icon:hover:not(:disabled) {
+			border-color: var(--muted);
+			color: var(--correct);
+		}
+
+		.btn-icon:disabled {
+			opacity: 0.35;
+			cursor: not-allowed;
+		}
+
+		.subject-select {
+			background: var(--surface);
+			border: 1px solid var(--surface-border);
+			color: var(--correct);
+			font-family: var(--font-mono);
+			font-size: 0.8rem;
+			height: 30px;
+			padding: 0 0.55rem;
+			border-radius: 6px;
+			max-width: 220px;
+			cursor: pointer;
+			outline: none;
+			transition: border-color 120ms ease;
+		}
+
+		.subject-select:hover,
+		.subject-select:focus {
+			border-color: var(--muted);
+		}
+
 		/* Progress Bar */
 		.progress-track {
 			width: 100%;
@@ -647,6 +701,12 @@
 				<span class="level-pill" id="level-indicator">Level 1 / 4</span>
 				<h1 class="level-title" id="level-title">ft_putchar</h1>
 				<span class="level-best" id="level-best"></span>
+				<div class="level-switcher">
+					<select class="subject-select" id="level-group-select" aria-label="Select level"></select>
+					<button type="button" class="btn-icon" id="prev-level-btn" title="Previous subject in level" aria-label="Previous subject in level">‹</button>
+					<select class="subject-select" id="subject-select" aria-label="Select subject"></select>
+					<button type="button" class="btn-icon" id="next-level-btn" title="Next subject in level" aria-label="Next subject in level">›</button>
+				</div>
 			</div>
 			<p class="level-subject" id="level-subject"></p>
 		</section>
@@ -670,7 +730,7 @@
 			<div class="hint-group">
 				<span><span class="kbd">Tab</span> + <span class="kbd">Enter</span> restart</span>
 				<span><span class="kbd">Enter</span> auto-indents</span>
-				<span class="status-msg" id="status-msg">Fix highlighted errors to complete</span>
+				<span class="status-msg" id="status-msg">Fix highlighted errors to complete (use arrow keys to navigate)</span>
 			</div>
 			<div class="footer-actions">
 				<a href="admin.html" class="btn-ghost" style="text-decoration:none;" title="Check and edit subjects and solutions"><span>⚙ Admin</span></a>
@@ -772,6 +832,10 @@
 		const modalBestBadge = document.getElementById("modal-best-badge");
 		const levelBestEl = document.getElementById("level-best");
 		const projectsBtn = document.getElementById("projects-btn");
+		const levelGroupSelect = document.getElementById("level-group-select");
+		const prevLevelBtn = document.getElementById("prev-level-btn");
+		const nextLevelBtn = document.getElementById("next-level-btn");
+		const subjectSelect = document.getElementById("subject-select");
 		const projectsOverlay = document.getElementById("projects-overlay");
 		const projectTabsEl = document.getElementById("project-tabs");
 		const projectsListEl = document.getElementById("projects-list");
@@ -787,6 +851,7 @@
 		let states = []; // 'untyped' | 'correct' | 'incorrect'
 		let autoIndented = [];
 		let cursor = 0;
+		let maxCursor = 0;
 
 		let startTime = null;
 		let timerInterval = null;
@@ -918,6 +983,42 @@
 			codeStage.focus();
 		}
 
+		function getGroupIndices(groupName) {
+			const indices = [];
+			levelsData.forEach((proj, idx) => {
+				if ((proj.group || "Subjects") === groupName) {
+					indices.push(idx);
+				}
+			});
+			return indices;
+		}
+
+		function populateLevelGroupSelect() {
+			levelGroupSelect.innerHTML = "";
+			const seen = new Set();
+			levelsData.forEach((proj) => {
+				const groupName = proj.group || "Subjects";
+				if (seen.has(groupName)) return;
+				seen.add(groupName);
+				const opt = document.createElement("option");
+				opt.value = groupName;
+				opt.textContent = groupName.replace("_", " ");
+				levelGroupSelect.appendChild(opt);
+			});
+		}
+
+		function populateSubjectSelect(groupName) {
+			subjectSelect.innerHTML = "";
+			const indices = getGroupIndices(groupName);
+			indices.forEach((idx, pos) => {
+				const proj = levelsData[idx];
+				const opt = document.createElement("option");
+				opt.value = String(idx);
+				opt.textContent = `${pos + 1}. ${proj.title}`;
+				subjectSelect.appendChild(opt);
+			});
+		}
+
 		function initLevel(index) {
 			currentLevelIndex = index;
 			const level = levelsData[currentLevelIndex];
@@ -925,6 +1026,7 @@
 			stopTimer();
 			startTime = null;
 			cursor = 0;
+			maxCursor = 0;
 			correctKeystrokes = 0;
 			totalKeystrokes = 0;
 			isLevelComplete = false;
@@ -936,8 +1038,17 @@
 
 			const groupPrefix = level.group ? `${level.group.replace("_", " ")} · ` : "";
 			levelIndicator.textContent = `${groupPrefix}${level.level} / ${levelsData.length}`;
+			const currentGroup = level.group || "Subjects";
+			const groupIndices = getGroupIndices(currentGroup);
+			const posInGroup = groupIndices.indexOf(currentLevelIndex);
+
 			levelTitle.textContent = level.title;
 			levelSubject.textContent = level.subject;
+			levelGroupSelect.value = currentGroup;
+			populateSubjectSelect(currentGroup);
+			subjectSelect.value = String(currentLevelIndex);
+			prevLevelBtn.disabled = posInGroup <= 0;
+			nextLevelBtn.disabled = posInGroup === -1 || posInGroup >= groupIndices.length - 1;
 			updateLevelBestDisplay(level);
 
 			chars = Array.from(level.code);
@@ -991,7 +1102,7 @@
 
 		function countErrors() {
 			let errors = 0;
-			for (let i = 0; i < cursor; i++) {
+			for (let i = 0; i < chars.length; i++) {
 				if (states[i] === "incorrect") errors++;
 			}
 			return errors;
@@ -999,10 +1110,18 @@
 
 		function countCorrectChars() {
 			let correct = 0;
-			for (let i = 0; i < cursor; i++) {
+			for (let i = 0; i < chars.length; i++) {
 				if (states[i] === "correct") correct++;
 			}
 			return correct;
+		}
+
+		function countUntyped() {
+			let untyped = 0;
+			for (let i = 0; i < chars.length; i++) {
+				if (states[i] === "untyped") untyped++;
+			}
+			return untyped;
 		}
 
 		function startTimer() {
@@ -1041,7 +1160,7 @@
 		}
 
 		function updateProgress() {
-			const pct = chars.length > 0 ? (cursor / chars.length) * 100 : 0;
+			const pct = chars.length > 0 ? (maxCursor / chars.length) * 100 : 0;
 			progressFill.style.width = `${pct}%`;
 		}
 
@@ -1090,6 +1209,7 @@
 			}
 
 			const expected = chars[cursor];
+			const wasAtFrontier = cursor === maxCursor;
 			totalKeystrokes++;
 
 			if (expected === "\n") {
@@ -1100,7 +1220,7 @@
 					cursor++;
 
 					// Smart Auto-Indentation: mark leading tabs/spaces on next line as correct
-					while (cursor < chars.length && (chars[cursor] === "\t" || chars[cursor] === " ")) {
+					while (wasAtFrontier && cursor < chars.length && (chars[cursor] === "\t" || chars[cursor] === " ")) {
 						setCharState(cursor, "correct");
 						autoIndented[cursor] = true;
 						cursor++;
@@ -1130,13 +1250,17 @@
 				cursor++;
 			}
 
+			if (cursor > maxCursor) {
+				maxCursor = cursor;
+			}
+
 			checkCompletionOrStatus();
 		}
 
 		function handleBackspace() {
 			if (cursor <= 0) return;
 
-			if (autoIndented[cursor - 1]) {
+			if (cursor === maxCursor && autoIndented[cursor - 1]) {
 				// Jump back across auto-indented whitespace to the preceding \n
 				while (cursor > 0 && autoIndented[cursor - 1]) {
 					cursor--;
@@ -1147,27 +1271,66 @@
 					cursor--;
 					setCharState(cursor, "untyped");
 				}
+				maxCursor = cursor;
 			} else {
+				const wasAtFrontier = cursor === maxCursor;
 				cursor--;
 				autoIndented[cursor] = false;
 				setCharState(cursor, "untyped");
+				if (wasAtFrontier) {
+					maxCursor = cursor;
+				}
 			}
 
 			checkCompletionOrStatus();
 		}
 
+		function getLineBounds(pos) {
+			let start = pos;
+			while (start > 0 && chars[start - 1] !== "\n") {
+				start--;
+			}
+			let end = pos;
+			while (end < chars.length && chars[end] !== "\n") {
+				end++;
+			}
+			return { start, end };
+		}
+
+		function moveCursorByArrow(key) {
+			if (key === "ArrowLeft") {
+				if (cursor > 0) cursor--;
+			} else if (key === "ArrowRight") {
+				if (cursor < maxCursor) cursor++;
+			} else if (key === "ArrowUp") {
+				const { start } = getLineBounds(cursor);
+				if (start === 0) return;
+				const col = cursor - start;
+				const prev = getLineBounds(start - 1);
+				cursor = Math.min(prev.start + col, prev.end);
+			} else if (key === "ArrowDown") {
+				const { start, end } = getLineBounds(cursor);
+				if (end >= chars.length) return;
+				const nextStart = end + 1;
+				if (nextStart > maxCursor) return;
+				const col = cursor - start;
+				const next = getLineBounds(nextStart);
+				cursor = Math.min(next.start + col, next.end, maxCursor);
+			}
+			positionCaret();
+		}
+
 		function checkCompletionOrStatus() {
 			const errors = countErrors();
+			const untyped = countUntyped();
 			updateProgress();
 			positionCaret();
 
-			if (cursor === chars.length) {
-				if (errors === 0) {
-					statusMsg.classList.remove("visible");
-					completeLevel();
-				} else {
-					statusMsg.classList.add("visible");
-				}
+			if (errors === 0 && untyped === 0 && chars.length > 0) {
+				statusMsg.classList.remove("visible");
+				completeLevel();
+			} else if (maxCursor === chars.length && (errors > 0 || untyped > 0)) {
+				statusMsg.classList.add("visible");
 			} else {
 				statusMsg.classList.remove("visible");
 			}
@@ -1255,6 +1418,15 @@
 
 		// Keyboard Handling
 		document.addEventListener("keydown", (e) => {
+			if (document.activeElement === subjectSelect || document.activeElement === levelGroupSelect) {
+				if (e.key === "Escape") {
+					e.preventDefault();
+					document.activeElement.blur();
+					codeStage.focus();
+				}
+				return;
+			}
+
 			if (isProjectsOpen) {
 				if (e.key === "Escape") {
 					e.preventDefault();
@@ -1291,6 +1463,12 @@
 
 			// Ignore modifier shortcuts (Ctrl+C, Ctrl+R, etc.)
 			if (e.ctrlKey || e.metaKey || e.altKey) {
+				return;
+			}
+
+			if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") {
+				e.preventDefault();
+				moveCursorByArrow(e.key);
 				return;
 			}
 
@@ -1354,7 +1532,47 @@
 			positionCaret();
 		});
 
+		levelGroupSelect.addEventListener("change", () => {
+			const groupName = levelGroupSelect.value;
+			levelGroupSelect.blur();
+			const indices = getGroupIndices(groupName);
+			if (indices.length > 0) {
+				initLevel(indices[0]);
+			} else {
+				codeStage.focus();
+			}
+		});
+
+		prevLevelBtn.addEventListener("click", () => {
+			const currentGroup = levelsData[currentLevelIndex].group || "Subjects";
+			const groupIndices = getGroupIndices(currentGroup);
+			const pos = groupIndices.indexOf(currentLevelIndex);
+			if (pos > 0) {
+				initLevel(groupIndices[pos - 1]);
+			}
+		});
+
+		nextLevelBtn.addEventListener("click", () => {
+			const currentGroup = levelsData[currentLevelIndex].group || "Subjects";
+			const groupIndices = getGroupIndices(currentGroup);
+			const pos = groupIndices.indexOf(currentLevelIndex);
+			if (pos !== -1 && pos < groupIndices.length - 1) {
+				initLevel(groupIndices[pos + 1]);
+			}
+		});
+
+		subjectSelect.addEventListener("change", () => {
+			const idx = parseInt(subjectSelect.value, 10);
+			subjectSelect.blur();
+			if (!Number.isNaN(idx) && idx >= 0 && idx < levelsData.length) {
+				initLevel(idx);
+			} else {
+				codeStage.focus();
+			}
+		});
+
 		// Boot
+		populateLevelGroupSelect();
 		const urlParams = new URLSearchParams(window.location.search);
 		const startIdx = Math.max(0, Math.min(levelsData.length - 1, parseInt(urlParams.get("level") || "0", 10) || 0));
 		initLevel(startIdx);
