@@ -173,6 +173,8 @@
 			outline: none;
 			transition: border-color 150ms ease;
 			overflow-x: auto;
+			max-height: 54vh;
+			overflow-y: auto;
 		}
 
 		.code-stage:focus,
@@ -682,30 +684,96 @@
 
 	<script>
 		const levelsData = [
-			{
-				level: 1,
-				title: "ft_putchar",
-				subject: "Write a function that displays the character passed as a parameter using write(2).",
-				code: "#include <unistd.h>\n\nvoid\tft_putchar(char c)\n{\n\twrite(1, &c, 1);\n}"
-			},
-			{
-				level: 2,
-				title: "ft_strlen",
-				subject: "Reproduce the behavior of strlen: count and return the length of a null-terminated string.",
-				code: "int\tft_strlen(char *str)\n{\n\tint\ti;\n\n\ti = 0;\n\twhile (str[i])\n\t\ti++;\n\treturn (i);\n}"
-			},
-			{
-				level: 3,
-				title: "ft_strcmp",
-				subject: "Reproduce the behavior of strcmp: compare two strings lexicographically and return the difference.",
-				code: "int\tft_strcmp(char *s1, char *s2)\n{\n\tint\ti;\n\n\ti = 0;\n\twhile (s1[i] && s1[i] == s2[i])\n\t\ti++;\n\treturn ((unsigned char)s1[i] - (unsigned char)s2[i]);\n}"
-			},
-			{
-				level: 4,
-				title: "ft_atoi",
-				subject: "Convert the initial portion of a string to its int representation, handling whitespace and signs.",
-				code: "int\tft_atoi(char *str)\n{\n\tint\ti;\n\tint\tsign;\n\tint\tres;\n\n\ti = 0;\n\tsign = 1;\n\tres = 0;\n\twhile (str[i] == ' ' || (str[i] >= 9 && str[i] <= 13))\n\t\ti++;\n\twhile (str[i] == '+' || str[i] == '-')\n\t{\n\t\tif (str[i] == '-')\n\t\t\tsign *= -1;\n\t\ti++;\n\t}\n\twhile (str[i] >= '0' && str[i] <= '9')\n\t{\n\t\tres = res * 10 + (str[i] - '0');\n\t\ti++;\n\t}\n\treturn (res * sign);\n}"
-			}
+				{
+						"level": 1,
+						"title": "add_prime_sum",
+						"subject": "Write a program that takes a positive integer as argument and displays the sum of all prime numbers inferior or equal to it followed by a newline.",
+						"code": "#include <unistd.h>\n\nvoid\tft_putchar(char c)\n{\n\twrite(1, &c, 1);\n}\n\nvoid\tft_putnbr(int nb)\n{\n\tif (nb > 9)\n\t{\n\t\tft_putnbr(nb / 10);\n\t\tft_putnbr(nb % 10);\n\t}\n\telse\n\t\tft_putchar(nb + '0');\n}\n\nint\t\tft_atoi(char *str)\n{\n\tint i;\n\tint result;\n\n\ti = 0;\n\tresult = 0;\n\twhile (str[i] != '\\0')\n\t{\n\t\tresult *= 10;\n\t\tresult += str[i] - '0';\n\t\ti++;\n\t}\n\treturn (result);\n}\n\nint\t\tft_is_prime(int nb)\n{\n\tint i;\n\n\ti = 2;\n\twhile (i < nb)\n\t{\n\t\tif (nb % i == 0)\n\t\t\treturn (0);\n\t\ti++;\n\t}\n\treturn (1);\n\n}\n\nint\t\tft_add_prime_sum(int nb)\n{\n\tint i;\n\tint prime_sum;\n\n\ti = 2;\n\tprime_sum = 0;\n\tif (nb <= 0)\n\t\treturn (0);\n\twhile (i <= nb)\n\t{\n\t\tif (ft_is_prime(i))\n\t\t\tprime_sum += i;\n\t\ti++;\n\t}\n\treturn (prime_sum);\n}\n\nint\t\tmain(int ac, char **av)\n{\n\tif (ac == 2)\n\t\tft_putnbr(ft_add_prime_sum(ft_atoi(av[1])));\n\telse\n\t\twrite(1, \"0\", 1);\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				},
+				{
+						"level": 2,
+						"title": "epur_str",
+						"subject": "Write a program that takes a string, and displays this string with exactly one space between words, with no spaces or tabs either at the beginning or the end, followed by a \\n.",
+						"code": "#include <unistd.h>\n\nint\t\tmain(int ac, char **av)\n{\n\tint i;\n\n\ti = 0;\n\tif (ac == 2)\n\t{\n\t\twhile (av[1][i] == ' ' || av[1][i] == '\\t')\n\t\t\ti++;\n\t\twhile (av[1][i] != '\\0')\n\t\t{\n\t\t\tif (av[1][i] == ' ' || av[1][i] == '\\t')\n\t\t\t{\n\t\t\t\tif (av[1][i + 1] > 32 && av[1][i + 1] != '\\0')\n\t\t\t\t\twrite(1, \" \", 1);\n\t\t\t}\n\t\t\telse if (av[1][i] != ' ' && av[1][i] != '\\t')\n\t\t\t\twrite(1, &av[1][i], 1);\n\t\t\ti++;\n\t\t}\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				},
+				{
+						"level": 3,
+						"title": "expand_str",
+						"subject": "Write a program that takes a string and displays it with exactly three spaces between each word, with no spaces or tabs either at the beginning or the end, followed by a newline.",
+						"code": "#include <unistd.h>\n\nint\t\tmain(int ac, char **av)\n{\n\tint i;\n\n\ti = 0;\n\tif (ac == 2)\n\t{\n\t\twhile (av[1][i] == ' ' || av[1][i] == '\\t')\n\t\t\ti++;\n\t\twhile (av[1][i] != '\\0')\n\t\t{\n\t\t\tif (av[1][i] == ' ' || av[1][i] == '\\t')\n\t\t\t{\n\t\t\t\tif (av[1][i + 1] > 32 && av[1][i + 1] != '\\0')\n\t\t\t\t\twrite(1, \"   \", 3);\n\t\t\t}\n\t\t\telse if (av[1][i] != ' ' && av[1][i] != '\\t')\n\t\t\t\twrite(1, &av[1][i], 1);\n\t\t\ti++;\n\t\t}\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				},
+				{
+						"level": 4,
+						"title": "ft_atoi_base",
+						"subject": "Write a function that converts the string argument str (base N <= 16) to an integer (base 10) and returns it.",
+						"code": "int\t\tft_atoi_base(const char *str, int str_base)\n{\n\tint i;\n\tint n;\n\tint len;\n\tint result;\n\n\ti = 0;\n\tn = 1;\n\tresult = 0;\n\tif (str[i] == '-')\n\t{\n\t\tn = -1;\n\t\ti++;\n\t}\n\twhile (str[i] != '\\0')\n\t{\n\t\tresult *= str_base;\n\t\tif (str[i] >= '0' && str[i] <= '9')\n\t\t\tresult += str[i] - 48;\n\t\telse if (str[i] >= 'A' && str[i] <= 'Z')\n\t\t\tresult += str[i] - 55;\n\t\telse if (str[i] >= 'a' && str[i] <= 'z')\n\t\t\tresult += str[i] - 87;\n\t\ti++;\n\t}\n\treturn (result * n);\n}"
+				},
+				{
+						"level": 5,
+						"title": "ft_list_size",
+						"subject": "Write a function that returns the number of elements in the linked list that's passed to it.",
+						"code": "int\t\tft_list_size(t_list *begin_list)\n{\n\tt_list *list;\n\tint i;\n\n\tlist = begin_list;\n\ti = 0;\n\twhile (list)\n\t{\n\t\tlist = list->next;\n\t\ti++;\n\t}\n\treturn (i);\n}"
+				},
+				{
+						"level": 6,
+						"title": "ft_range",
+						"subject": "Write the following function: int *ft_range(int start, int end);",
+						"code": "#include <stdlib.h>\n\nint\t\tft_abs(int x)\n{\n\tif (x < 0)\n\t\treturn (-x);\n\treturn (x);\n}\n\nint\t\t*ft_range(int start, int end)\n{\n\tint i;\n\tint *tab;\n\n\ti = 0;\n\ttab = (int*)malloc(sizeof(int) * ft_abs(start - end) + 1);\n\twhile (start < end)\n\t{\n\t\ttab[i] = start;\n\t\tstart++;\n\t\ti++;\n\t}\n\ttab[i] = start;\n\twhile (start > end)\n\t{\n\t\ttab[i] = start;\n\t\tstart--;\n\t\ti++;\n\t}\n\ttab[i] = start;\n\treturn (tab);\n}"
+				},
+				{
+						"level": 7,
+						"title": "ft_rrange",
+						"subject": "Write the following function: int *ft_rrange(int start, int end);",
+						"code": "#include <stdlib.h>\n\nint\t\tft_abs(int x)\n{\n\tif (x < 0)\n\t\treturn (-x);\n\treturn (x);\n}\n\nint\t\t*ft_rrange(int start, int end)\n{\n\tint i;\n\tint *tab;\n\n\ti = 0;\n\ttab = (int*)malloc(sizeof(int) * ft_abs(end - start) + 1);\n\twhile (end > start)\n\t{\n\t\ttab[i] = end;\n\t\tend--;\n\t\ti++;\n\t}\n\ttab[i] = end;\n\twhile (end < start)\n\t{\n\t\ttab[i] = end;\n\t\tend++;\n\t\ti++;\n\t}\n\ttab[i] = end;\n\treturn (tab);\n}"
+				},
+				{
+						"level": 8,
+						"title": "hidenp",
+						"subject": "Write a program named hidenp that takes two strings and displays 1 followed by a newline if the first string is hidden in the second one, otherwise displays 0 followed by a newline.",
+						"code": "#include <unistd.h>\n\nint\t\tmain(int ac, char **av)\n{\n\tint i;\n\tint i2;\n\tint count;\n\n\ti = 0;\n\ti2 = 0;\n\tcount = 0;\n\tif (ac == 3)\n\t{\n\t\twhile (av[1][i] != '\\0')\n\t\t{\n\t\t\twhile (av[2][i2] != '\\0')\n\t\t\t{\n\t\t\t\tif (av[1][i] == av[2][i2])\n\t\t\t\t{\n\t\t\t\t\tcount++;\n\t\t\t\t\tbreak ;\n\t\t\t\t}\n\t\t\t\ti2++;\n\t\t\t}\n\t\t\ti++;\n\t\t}\n\t\tif (av[1][count] == '\\0')\n\t\t\twrite(1, \"1\", 1);\n\t\telse\n\t\t\twrite(1, \"0\", 1);\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				},
+				{
+						"level": 9,
+						"title": "lcm",
+						"subject": "Write a function who takes two unsigned int as parameters and returns the computed LCM of those parameters.",
+						"code": "unsigned int\tlcm(unsigned int a, unsigned int b)\n{\n\tif (a == 0 || b == 0)\n\t\treturn (0);\n\n\tunsigned int n;\n\tif (a > b)\n\t\tn = a;\n\telse\n\t\tn = b;\n\n\twhile (1)\n\t{\n\t\tif (n % a == 0 && n % b == 0)\n\t\t\treturn (n);\n\t\t++n;\n\t}\n}\n\n//--------------------------------------------------------------\n// #include <stdio.h>\n\n// int main(void)\n// {\n// \tprintf(\"%u\\n\", lcm(0, 5));\n// }"
+				},
+				{
+						"level": 10,
+						"title": "paramsum",
+						"subject": "Write a program that displays the number of arguments passed to it, followed by a newline.",
+						"code": "#include <unistd.h>\n\nvoid\tft_putchar(char c)\n{\n\twrite(1, &c, 1);\n}\n\nvoid\tft_putnbr(int nb)\n{\n\tif (nb > 9)\n\t{\n\t\tft_putnbr(nb / 10);\n\t\tft_putnbr(nb % 10);\n\t}\n\telse\n\t\tft_putchar(nb + '0');\n}\n\nint\t\tmain(int ac, char **av)\n{\n\t(void)av;\n\tac--;\n\tft_putnbr(ac);\n\tft_putchar('\\n');\n\treturn (0);\n}"
+				},
+				{
+						"level": 11,
+						"title": "pgcd",
+						"subject": "Write a program that takes two strings representing two strictly positive integers that fit in an int.",
+						"code": "#include <stdio.h>\n#include <stdlib.h>\n\nvoid\tpgcd(int a, int b)\n{\n\tint i;\n\tint gcd;\n\n\ti = 1;\n\tgcd = 0;\n\twhile (i < a && i < b)\n\t{\n\t\tif (a % i == 0 && b % i == 0)\n\t\t\tgcd = i;\n\t\ti++;\n\t}\n\tprintf(\"%d\", gcd);\n}\n\nint\t\tmain(int ac, char **av)\n{\n\tif (ac == 3)\n\t\tpgcd(atoi(av[1]), atoi(av[2]));\n\tprintf(\"\\n\");\n\treturn (0);\n}"
+				},
+				{
+						"level": 12,
+						"title": "print_hex",
+						"subject": "Write a program that takes a positive (or zero) number expressed in base 10, and displays it in base 16 (lowercase letters) followed by a newline.",
+						"code": "#include <unistd.h>\n\nvoid\tft_putchar(char c)\n{\n\twrite(1, &c, 1);\n}\n\nint\t\tft_atoi(char *str)\n{\n\tint i;\n\tint result;\n\n\ti = 0;\n\tresult = 0;\n\twhile (str[i] != '\\0')\n\t{\n\t\tresult = result * 10 + str[i] - '0';\n\t\ti++;\n\t}\n\treturn (result);\n}\n\nvoid\tprint_hex(int nb)\n{\n\tif (nb >= 16)\n\t{\n\t\tprint_hex(nb / 16);\n\t\tprint_hex(nb % 16);\n\t}\n\tif (nb < 10)\n\t\tft_putchar(nb + 48);\n\telse if (nb < 16)\n\t\tft_putchar(nb + 87);\n}\n\nint\t\tmain(int ac, char **av)\n{\n\tif (ac == 2)\n\t\tprint_hex(ft_atoi(av[1]));\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				},
+				{
+						"level": 13,
+						"title": "rstr_capitalizer",
+						"subject": "Write a program that takes one or more strings and, for each argument, puts the last character of each word (if it's a letter) in uppercase and the rest in lowercase, then displays the result followed by a \\n.",
+						"code": "#include <unistd.h>\n\nint\t\tft_to_lower(char c, char d)\n{\n\tif (c >= 'A' && c <= 'Z')\n\t{\n\t\tif (d != ' ' && d != '\\t' && d != '\\0')\n\t\t\treturn (1);\n\t}\n\treturn (0);\n}\n\nint\t\tft_to_upper(char c, char d)\n{\n\tif (c >= 'a' && c <= 'z')\n\t{\n\t\tif (d == ' ' || d == '\\t' || d == '\\0')\n\t\t\treturn (1);\n\t}\n\treturn (0);\n}\n\nint\t\tmain(int ac, char **av)\n{\n\tint i;\n\tint i2;\n\n\ti = 0;\n\tif (ac > 1)\n\t{\n\t\twhile (i < ac)\n\t\t{\n\t\t\ti++;\n\t\t\ti2 = 0;\n\t\t\twhile (av[i][i2] != '\\0')\n\t\t\t{\n\t\t\t\tif (ft_to_upper(av[i][i2], av[i][i2 + 1]))\n\t\t\t\t\tav[i][i2] -= 32;\n\t\t\t\telse if (ft_to_lower(av[i][i2], av[i][i2 + 1]))\n\t\t\t\t\tav[i][i2] += 32;\n\t\t\t\twrite(1, &av[i][i2], 1);\n\t\t\t\ti2++;\n\t\t\t}\n\t\t\twrite(1, \"\\n\", 1);\n\t\t}\n\t}\n\telse\n\t\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				},
+				{
+						"level": 14,
+						"title": "str_capitalizer",
+						"subject": "Write a program that takes one or several strings and, for each argument, capitalizes the first character of each word (If it's a letter, obviously), puts the rest in lowercase, and displays the result on the standard output, followed by a \\n.",
+						"code": "#include <unistd.h>\n\nint\t\tft_to_lower(char c, char d, int i)\n{\n\tif (c != ' ' && c != '\\t' && i != -1)\n\t{\n\t\tif (d >= 'A' && d <= 'Z')\n\t\t\treturn (1);\n\t}\n\treturn (0);\n}\n\nint\t\tft_to_upper(char c, char d)\n{\n\tif (c == ' ' || c == '\\t')\n\t{\n\t\tif (d >= 'a' && d <= 'z')\n\t\t\treturn (1);\n\t}\n\treturn (0);\n}\n\nint\t\tmain(int ac, char **av)\n{\n\tint i;\n\tint i2;\n\n\ti = 0;\n\tif (ac > 1)\n\t{\n\t\twhile (i < ac)\n\t\t{\n\t\t\ti++;\n\t\t\ti2 = 0;\n\t\t\twhile (av[i][i2] != '\\0')\n\t\t\t{\n\t\t\t\tif (av[i][0] >= 'a' && av[i][0] <= 'z')\n\t\t\t\t\tav[i][0] -= 32;\n\t\t\t\telse if (ft_to_lower(av[i][i2 - 1], av[i][i2], i2 - 1))\n\t\t\t\t\tav[i][i2] += 32;\n\t\t\t\telse if (ft_to_upper(av[i][i2 - 1], av[i][i2]))\n\t\t\t\t\tav[i][i2] -= 32;\n\t\t\t\twrite(1, &av[i][i2], 1);\n\t\t\t\ti2++;\n\t\t\t}\n\t\t\twrite(1, \"\\n\", 1);\n\t\t}\n\t}\n\telse\n\t\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				},
+				{
+						"level": 15,
+						"title": "tab_mult",
+						"subject": "Write a program that displays a number's multiplication table.",
+						"code": "#include <unistd.h>\n\nvoid\tft_putchar(char c)\n{\n\twrite(1, &c, 1);\n}\n\nvoid\tft_putnbr(int nb)\n{\n\tif (nb > 9)\n\t{\n\t\tft_putnbr(nb / 10);\n\t\tft_putnbr(nb % 10);\n\t}\n\telse\n\t\tft_putchar(nb + 48);\n}\n\nint\t\tft_atoi(char *str)\n{\n\tint i;\n\tint result;\n\n\ti = 0;\n\tresult = 0;\n\twhile (str[i] != '\\0')\n\t{\n\t\tresult *= 10;\n\t\tresult += str[i] - 48;\n\t\ti++;\n\t}\n\treturn (result);\n}\n\nint\t\tmain(int ac, char **av)\n{\n\tint i;\n\tint nb;\n\n\ti = 1;\n\tif (ac == 2)\n\t{\n\t\tnb = ft_atoi(av[1]);\n\t\twhile (i <= 9)\n\t\t{\n\t\t\tft_putnbr(i);\n\t\t\twrite(1, \" x \", 3);\n\t\t\tft_putnbr(nb);\n\t\t\twrite(1, \" = \", 3);\n\t\t\tft_putnbr(nb * i);\n\t\t\tif (i < 9)\n\t\t\t\twrite(1, \"\\n\", 1);\n\t\t\ti++;\n\t\t}\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				}
 		];
 
 		// DOM Elements
@@ -999,6 +1067,14 @@
 			}
 
 			caretEl.style.transform = `translate(${left}px, ${top + 2}px)`;
+
+			// Keep active line visible when code exceeds viewport height
+			const lineBottom = top + 40;
+			if (top < codeStage.scrollTop) {
+				codeStage.scrollTop = Math.max(0, top - 16);
+			} else if (lineBottom > codeStage.scrollTop + codeStage.clientHeight - 24) {
+				codeStage.scrollTop = lineBottom - codeStage.clientHeight + 32;
+			}
 
 			// Pause blinking briefly while typing
 			caretEl.classList.remove("blink");
