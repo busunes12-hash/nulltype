@@ -111,6 +111,13 @@
 			flex-wrap: wrap;
 		}
 
+		.storage-note {
+			max-width: 22rem;
+			color: var(--text-sub);
+			font-size: 0.72rem;
+			line-height: 1.4;
+		}
+
 		.btn {
 			background: transparent;
 			border: 1px solid var(--surface-border);
@@ -460,6 +467,7 @@
 			<span>nulltype admin</span>
 		</div>
 		<div class="top-actions">
+			<span class="storage-note" role="note">Local only: changes stay in this browser. Export JSON or copy levels.js and deploy to share them.</span>
 			<a href="index.html" class="btn">← Practice App</a>
 			<button type="button" class="btn" id="new-btn">+ New Project</button>
 			<button type="button" class="btn" id="copy-js-btn">Copy levels.js</button>
@@ -559,16 +567,32 @@
 			toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
 		}
 
+		function isValidLevels(value) {
+			return Array.isArray(value) && value.length > 0 && value.every((item) =>
+				item !== null &&
+				typeof item === "object" &&
+				!Array.isArray(item) &&
+				typeof item.title === "string" &&
+				item.title.trim().length > 0 &&
+				typeof item.subject === "string" &&
+				typeof item.code === "string" &&
+				(item.group === undefined || typeof item.group === "string")
+			);
+		}
+
 		function loadWorkingLevels() {
 			try {
 				const raw = localStorage.getItem(CUSTOM_LEVELS_KEY);
 				if (raw) {
 					const parsed = JSON.parse(raw);
-					if (Array.isArray(parsed) && parsed.length > 0) {
+					if (isValidLevels(parsed)) {
 						return parsed.map((item, idx) => ({ ...item, level: idx + 1 }));
 					}
+					console.error("Ignoring invalid custom exercise data in local storage.");
 				}
-			} catch {}
+			} catch (error) {
+				console.error("Could not load custom exercise data.", error);
+			}
 			return defaultLevels.map((item) => ({ ...item }));
 		}
 
@@ -804,14 +828,15 @@
 			if (!file) return;
 			try {
 				const parsed = JSON.parse(await file.text());
-				if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("Invalid format");
+				if (!isValidLevels(parsed)) throw new Error("Invalid exercise data");
 				workingLevels = parsed.map((item, idx) => ({ ...item, level: idx + 1 }));
 				persistWorkingLevels();
 				renderTabs();
 				selectProject(0);
 				showToast(`Imported ${workingLevels.length} projects`);
-			} catch {
-				showToast("Invalid JSON file");
+			} catch (error) {
+				console.error("Could not import exercise data.", error);
+				showToast("Import failed. Check the JSON format and exercise fields.");
 			}
 			importInput.value = "";
 		});

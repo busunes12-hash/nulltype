@@ -10,7 +10,7 @@ const levelsData = [
 				"level": 2,
 				"group": "Level_01",
 				"title": "fizzbuzz",
-				"subject": "Write a program that prints the numbers from 1 to 100, each separated by a newline.",
+				"subject": "Print the numbers from 1 to 100, replacing multiples of 3 with fizz, multiples of 5 with buzz, and multiples of both with fizzbuzz.",
 				"code": "#include <unistd.h>\n\nvoid\tft_write_number(int number)\n{\n\tif (number > 9)\n\t\tft_write_number(number / 10);\n\twrite(1, &\"0123456789\"[number % 10], 1);\n}\n\nint\tmain(void)\n{\n\tint\tnumber;\n\n\tnumber = 1;\n\twhile (number <= 100)\n\t{\n\t\tif (number % 3 == 0 && number % 5 == 0)\n\t\t\twrite(1, \"fizzbuzz\", 8);\n\t\telse if (number % 3 == 0)\n\t\t\twrite(1, \"fizz\", 4);\n\t\telse if (number % 5 == 0)\n\t\t\twrite(1, \"buzz\", 4);\n\t\telse\n\t\t\tft_write_number(number);\n\t\twrite(1, \"\\n\", 1);\n\t\tnumber++;\n\t}\n}"
 		},
 		{
@@ -172,14 +172,14 @@ const levelsData = [
 				"group": "Level_02",
 				"title": "last_word",
 				"subject": "Write a program that takes a string and displays its last word followed by a \\n.",
-				"code": "#include <unistd.h>\n\nint\t\tmain(int ac, char **av)\n{\n\tint i;\n\tchar *lw;\n\n\ti = 0;\n\tif (ac == 2)\n\t{\n\t\twhile (av[1][i] != '\\0')\n\t\t{\n\t\t\tif (av[1][i] <= 32 && av[1][i + 1] > 32)\n\t\t\t\tlw = &av[1][i + 1];\n\t\t\ti++;\n\t\t}\n\t\ti = 0;\n\t\twhile (lw && lw[i] > 32)\n\t\t{\n\t\t\twrite(1, &lw[i], 1);\n\t\t\ti++;\n\t\t}\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				"code": "#include <unistd.h>\n\nint main(int ac, char **av)\n{\n\tint i;\n\tint end;\n\n\tif (ac == 2)\n\t{\n\t\ti = 0;\n\t\twhile (av[1][i] != '\\0')\n\t\t\ti++;\n\t\twhile (i > 0 && av[1][i - 1] <= 32)\n\t\t\ti--;\n\t\tend = i;\n\t\twhile (i > 0 && av[1][i - 1] > 32)\n\t\t\ti--;\n\t\twhile (i < end)\n\t\t{\n\t\t\twrite(1, &av[1][i], 1);\n\t\t\ti++;\n\t\t}\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
 		},
 		{
 				"level": 26,
 				"group": "Level_02",
 				"title": "max",
 				"subject": "Write the following function: int max(int* tab, unsigned int len);",
-				"code": "int\t\tmax(int* tab, unsigned int len)\n{\n\tint i;\n\tint tmp;\n\n\ti = 1;\n\twhile (i < len - 1)\n\t{\n\t\tif (tab[i] < tab[i + 1])\n\t\t{\n\t\t\ttmp = tab[i];\n\t\t\ttab[i] = tab[i + 1];\n\t\t\ttab[i + 1] = tmp;\n\t\t\ti = -1;\n\t\t}\n\t\ti++;\n\t}\n\treturn (tab[0]);\n}"
+				"code": "int max(int *tab, unsigned int len)\n{\n\tunsigned int i;\n\tint maximum;\n\n\tif (tab == 0 || len == 0)\n\t\treturn (0);\n\tmaximum = tab[0];\n\ti = 1;\n\twhile (i < len)\n\t{\n\t\tif (tab[i] > maximum)\n\t\t\tmaximum = tab[i];\n\t\ti++;\n\t}\n\treturn (maximum);\n}"
 		},
 		{
 				"level": 27,
@@ -263,14 +263,14 @@ const levelsData = [
 				"group": "Level_03",
 				"title": "ft_range",
 				"subject": "Write the following function: int *ft_range(int start, int end);",
-				"code": "#include <stdlib.h>\n\nint\t\tft_abs(int x)\n{\n\tif (x < 0)\n\t\treturn (-x);\n\treturn (x);\n}\n\nint\t\t*ft_range(int start, int end)\n{\n\tint i;\n\tint *tab;\n\n\ti = 0;\n\ttab = (int*)malloc(sizeof(int) * ft_abs(start - end) + 1);\n\twhile (start < end)\n\t{\n\t\ttab[i] = start;\n\t\tstart++;\n\t\ti++;\n\t}\n\ttab[i] = start;\n\twhile (start > end)\n\t{\n\t\ttab[i] = start;\n\t\tstart--;\n\t\ti++;\n\t}\n\ttab[i] = start;\n\treturn (tab);\n}"
+				"code": "#include <stdlib.h>\n\nint *ft_range(int start, int end)\n{\n\tsize_t i;\n\tsize_t count;\n\tlong long distance;\n\tint *tab;\n\n\tdistance = (long long)end - (long long)start;\n\tif (distance < 0)\n\t\tdistance = -distance;\n\tif ((unsigned long long)distance + 1 > (unsigned long long)((size_t)-1 / sizeof(*tab)))\n\t\treturn (NULL);\n\tcount = (size_t)(distance + 1);\n\ttab = (int *)malloc(sizeof(*tab) * count);\n\tif (tab == NULL)\n\t\treturn (NULL);\n\ti = 0;\n\twhile (i < count)\n\t{\n\t\ttab[i] = (int)((long long)start + (start <= end ? (long long)i : -(long long)i));\n\t\ti++;\n\t}\n\treturn (tab);\n}"
 		},
 		{
 				"level": 39,
 				"group": "Level_03",
 				"title": "ft_rrange",
 				"subject": "Write the following function: int *ft_rrange(int start, int end);",
-				"code": "#include <stdlib.h>\n\nint\t\tft_abs(int x)\n{\n\tif (x < 0)\n\t\treturn (-x);\n\treturn (x);\n}\n\nint\t\t*ft_rrange(int start, int end)\n{\n\tint i;\n\tint *tab;\n\n\ti = 0;\n\ttab = (int*)malloc(sizeof(int) * ft_abs(end - start) + 1);\n\twhile (end > start)\n\t{\n\t\ttab[i] = end;\n\t\tend--;\n\t\ti++;\n\t}\n\ttab[i] = end;\n\twhile (end < start)\n\t{\n\t\ttab[i] = end;\n\t\tend++;\n\t\ti++;\n\t}\n\ttab[i] = end;\n\treturn (tab);\n}"
+				"code": "#include <stdlib.h>\n\nint *ft_rrange(int start, int end)\n{\n\tsize_t i;\n\tsize_t count;\n\tlong long distance;\n\tint *tab;\n\n\tdistance = (long long)end - (long long)start;\n\tif (distance < 0)\n\t\tdistance = -distance;\n\tif ((unsigned long long)distance + 1 > (unsigned long long)((size_t)-1 / sizeof(*tab)))\n\t\treturn (NULL);\n\tcount = (size_t)(distance + 1);\n\ttab = (int *)malloc(sizeof(*tab) * count);\n\tif (tab == NULL)\n\t\treturn (NULL);\n\ti = 0;\n\twhile (i < count)\n\t{\n\t\ttab[i] = (int)((long long)end + (end >= start ? -(long long)i : (long long)i));\n\t\ti++;\n\t}\n\treturn (tab);\n}"
 		},
 		{
 				"level": 40,
@@ -347,7 +347,7 @@ const levelsData = [
 				"group": "Level_04",
 				"title": "ft_itoa",
 				"subject": "Write a function that takes an int and converts it to a null-terminated string. The function returns the result in a char array that you must allocate.",
-				"code": "#include <stdlib.h>\n\nint\t\tnbr_len(int nbr)\n{\n\tint i;\n\n\ti = 1;\n\tif (nbr < 0)\n\t{\n\t\ti++;\n\t\tnbr *= -1;\n\t}\n\twhile (nbr > 9)\n\t{\n\t\tnbr /= 10;\n\t\ti++;\n\t}\n\treturn (i);\n}\n\nint\t\tft_div(int len)\n{\n\tint i;\n\n\ti = 1;\n\tif (len == 1)\n\t\treturn (1);\n\twhile (len > 1)\n\t{\n\t\ti *= 10;\n\t\tlen--;\n\t}\n\treturn (i);\n}\n\nchar\t*ft_itoa(int nbr)\n{\n\tint i;\n\tint len;\n\tint len2;\n\tchar *result;\n\n\ti = 0;\n\tlen = nbr_len(nbr);\n\tlen2 = len;\n\tif ((result = (char*)malloc(sizeof(char) * (len + 1))) == NULL)\n\t\treturn (NULL);\n\tif (nbr == -2147483648)\n\t\treturn (\"-2147483648\\0\");\n\tif (nbr < 0)\n\t{\n\t\tnbr *= -1;\n\t\tresult[0] = '-';\n\t\ti++;\n\t\tlen--;\n\t}\n\twhile (i < len2)\n\t{\n\t\tresult[i] = ((nbr / ft_div(len)) % 10) + 48;\n\t\tlen--;\n\t\ti++;\n\t}\n\tresult[i] = '\\0';\n\treturn (result);\n}"
+				"code": "#include <stdlib.h>\n\nchar *ft_itoa(int nbr)\n{\n\tint negative;\n\tint length;\n\tint index;\n\tunsigned int magnitude;\n\tunsigned int temp;\n\tchar *result;\n\n\tnegative = (nbr < 0);\n\tmagnitude = negative ? 0u - (unsigned int)nbr : (unsigned int)nbr;\n\ttemp = magnitude;\n\tlength = 1;\n\twhile (temp >= 10)\n\t{\n\t\ttemp /= 10;\n\t\tlength++;\n\t}\n\tif (negative)\n\t\tlength++;\n\tresult = (char *)malloc((size_t)length + 1);\n\tif (result == NULL)\n\t\treturn (NULL);\n\tresult[length] = '\\0';\n\tindex = length - 1;\n\twhile (index >= negative)\n\t{\n\t\tresult[index] = (char)('0' + magnitude % 10);\n\t\tmagnitude /= 10;\n\t\tindex--;\n\t}\n\tif (negative)\n\t\tresult[0] = '-';\n\treturn (result);\n}"
 		},
 		{
 				"level": 51,
@@ -361,41 +361,41 @@ const levelsData = [
 				"group": "Level_04",
 				"title": "ft_list_remove_if",
 				"subject": "Write a function called ft_list_remove_if that removes from the passed list any element the data of which is \"equal\" to the reference data.",
-				"code": "#include <stdlib.h>\n#include \"ft_list.h\"\n\nvoid ft_list_remove_if(t_list **begin_list, void *data_ref, int (*cmp)())\n{\n\tif (begin_list == NULL || *begin_list == NULL)\n\t\treturn;\n\n\tt_list *cur = *begin_list;\n\n\tif (cmp(cur->data, data_ref) == 0)\n\t{\n\t\t*begin_list = cur->next;\n\t\tfree(cur);\n\t\tft_list_remove_if(begin_list, data_ref, cmp);\n\t}\n\tcur = *begin_list;\n\tft_list_remove_if(&cur->next, data_ref, cmp);\n}\n\n//---------------------------------------------------------------------\n// #include <stdio.h>\n// #include <string.h>\n\n// void\tprint_list(t_list **begin_list)\n// {\n// \tt_list *cur = *begin_list;\n// \twhile (cur != 0)\n// \t{\n// \t\tprintf(\"%s\\n\", cur->data);\n// \t\tcur = cur->next;\n// \t}\n// }\n\n// int\t\tmain(void)\n// {\n// \tchar straa[] = \"String aa\";\n// \tt_list *aa = malloc(sizeof(t_list));\n// \taa->next = 0;\n// \taa->data = straa;\n\n// \tchar strbb[] = \"String bb\";\n// \tt_list *bb = malloc(sizeof(t_list));\n// \tbb->next = 0;\n// \tbb->data = strbb;\n\n// \tchar strcc[] = \"String cc\";\n// \tt_list *cc = malloc(sizeof(t_list));\n// \tcc->next = 0;\n// \tcc->data = strcc;\n\n// \tchar strdd[] = \"String dd\";\n// \tt_list *dd = malloc(sizeof(t_list));\n// \tdd->next = 0;\n// \tdd->data = strdd;\n\n// \taa->next = bb;\n// \tbb->next = cc;\n// \tcc->next = dd;\n\n// \tt_list **begin_list = &aa;\n\n// \tprint_list(begin_list);\n// \tprintf(\"----------\\n\");\n// \tft_list_remove_if(begin_list, straa, strcmp);\n// \tprint_list(begin_list);\n// }"
+				"code": "#include <stdlib.h>\n#include \"ft_list.h\"\n\nvoid ft_list_remove_if(t_list **begin_list, void *data_ref, int (*cmp)())\n{\n\tt_list *current;\n\n\tif (begin_list == NULL || cmp == NULL)\n\t\treturn;\n\twhile (*begin_list != NULL)\n\t{\n\t\tcurrent = *begin_list;\n\t\tif (cmp(current->data, data_ref) == 0)\n\t\t{\n\t\t\t*begin_list = current->next;\n\t\t\tfree(current);\n\t\t}\n\t\telse\n\t\t\tbegin_list = &current->next;\n\t}\n}"
 		},
 		{
 				"level": 53,
 				"group": "Level_04",
 				"title": "ft_split",
 				"subject": "Write a function that takes a string, splits it into words, and returns them as a NULL-terminated array of strings.",
-				"code": "#include <stdlib.h>\n# define WD_NUM 1000\n# define WD_LEN 1000\n\nchar\t**ft_split(char *str)\n{\n\tint i;\n\tint i2;\n\tint i3;\n\tchar **tab;\n\n\ti = 0;\n\ti2 = 0;\n\ttab = (char**)malloc(sizeof(**tab) * WD_NUM);\n\twhile (str[i] == ' ' || str[i] == '\\t' || str[i] == '\\n')\n\t\ti++;\n\twhile (str[i] != '\\0')\n\t{\n\t\tif (str[i] > 32)\n\t\t{\n\t\t\ti3 = 0;\n\t\t\ttab[i2] = (char*)malloc(sizeof(char) * WD_LEN);\n\t\t\twhile (str[i] > 32)\n\t\t\t{\n\t\t\t\ttab[i2][i3] = str[i];\n\t\t\t\ti++;\n\t\t\t\ti3++;\n\t\t\t}\n\t\t\ttab[i2][i3] = '\\0';\n\t\t\ti2++;\n\t\t}\n\t\telse\n\t\t\ti++;\n\t}\n\ttab[i2] = 0;\n\treturn (tab);\n}"
+				"code": "#include <stdlib.h>\n\nchar **ft_split(char *str)\n{\n\tsize_t i;\n\tsize_t start;\n\tsize_t length;\n\tsize_t word_count;\n\tsize_t word_index;\n\tsize_t j;\n\tchar **words;\n\n\tif (str == NULL)\n\t\treturn (NULL);\n\ti = 0;\n\tword_count = 0;\n\twhile (str[i] != '\\0')\n\t{\n\t\twhile (str[i] != '\\0' && (unsigned char)str[i] <= 32)\n\t\t\ti++;\n\t\tif (str[i] == '\\0')\n\t\t\tbreak;\n\t\tword_count++;\n\t\twhile (str[i] != '\\0' && (unsigned char)str[i] > 32)\n\t\t\ti++;\n\t}\n\tif (word_count > (size_t)-1 / sizeof(*words) - 1)\n\t\treturn (NULL);\n\twords = (char **)malloc(sizeof(*words) * (word_count + 1));\n\tif (words == NULL)\n\t\treturn (NULL);\n\ti = 0;\n\tword_index = 0;\n\twhile (str[i] != '\\0')\n\t{\n\t\twhile (str[i] != '\\0' && (unsigned char)str[i] <= 32)\n\t\t\ti++;\n\t\tif (str[i] == '\\0')\n\t\t\tbreak;\n\t\tstart = i;\n\t\twhile (str[i] != '\\0' && (unsigned char)str[i] > 32)\n\t\t\ti++;\n\t\tlength = i - start;\n\t\twords[word_index] = (char *)malloc(length + 1);\n\t\tif (words[word_index] == NULL)\n\t\t{\n\t\t\twhile (word_index > 0)\n\t\t\t\tfree(words[--word_index]);\n\t\t\tfree(words);\n\t\t\treturn (NULL);\n\t\t}\n\t\tj = 0;\n\t\twhile (j < length)\n\t\t{\n\t\t\twords[word_index][j] = str[start + j];\n\t\t\tj++;\n\t\t}\n\t\twords[word_index][length] = '\\0';\n\t\tword_index++;\n\t}\n\twords[word_index] = NULL;\n\treturn (words);\n}"
 		},
 		{
 				"level": 54,
 				"group": "Level_04",
 				"title": "rev_wstr",
 				"subject": "Write a program that takes a string as a parameter, and prints its words in reverse order.",
-				"code": "#include <unistd.h>\n#include <stdlib.h>\n\nvoid\tft_putstr(char *str)\n{\n\tint i;\n\n\ti = 0;\n\twhile (str[i] != '\\0')\n\t{\n\t\twrite(1, &str[i], 1);\n\t\ti++;\n\t}\n}\n\nchar\t**ft_split(char *str)\n{\n\tint i;\n\tint i2;\n\tint i3;\n\tchar **tab;\n\n\ti = 0;\n\ti2 = 0;\n\ttab = (char**)malloc(sizeof(char) * 100);\n\twhile (str[i] != '\\0')\n\t{\n\t\tif (str[i] > 32)\n\t\t{\n\t\t\ti3 = 0;\n\t\t\ttab[i2] = (char*)malloc(sizeof(char) * 100);\n\t\t\twhile (str[i] > 32)\n\t\t\t{\n\t\t\t\ttab[i2][i3] = str[i];\n\t\t\t\ti++;\n\t\t\t\ti3++;\n\t\t\t}\n\t\t\ttab[i2][i3] = '\\0';\n\t\t\ti2++;\n\t\t}\n\t\telse\n\t\t\ti++;\n\t}\n\ttab[i2] = 0;\n\treturn (tab);\n}\n\nint\t\tmain(int ac, char **av)\n{\n\tint i;\n\tchar **words;\n\n\ti = 0;\n\tif (ac == 2)\n\t{\n\t\twords = ft_split(av[1]);\n\t\twhile (words[i] != 0)\n\t\t\ti++;\n\t\ti--;\n\t\twhile (i >= 0)\n\t\t{\n\t\t\tft_putstr(words[i]);\n\t\t\tif (i > 0)\n\t\t\t\twrite(1, \" \", 1);\n\t\t\ti--;\n\t\t}\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				"code": "#include <unistd.h>\n\nint main(int ac, char **av)\n{\n\tint i;\n\tint start;\n\tint end;\n\tint length;\n\tint printed;\n\n\tif (ac == 2)\n\t{\n\t\tlength = 0;\n\t\twhile (av[1][length] != '\\0')\n\t\t\tlength++;\n\t\ti = length;\n\t\tprinted = 0;\n\t\twhile (i > 0)\n\t\t{\n\t\t\twhile (i > 0 && (unsigned char)av[1][i - 1] <= 32)\n\t\t\t\ti--;\n\t\t\tend = i;\n\t\t\twhile (i > 0 && (unsigned char)av[1][i - 1] > 32)\n\t\t\t\ti--;\n\t\t\tstart = i;\n\t\t\tif (start < end)\n\t\t\t{\n\t\t\t\tif (printed)\n\t\t\t\t\twrite(1, \" \", 1);\n\t\t\t\twrite(1, &av[1][start], end - start);\n\t\t\t\tprinted = 1;\n\t\t\t}\n\t\t}\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
 		},
 		{
 				"level": 55,
 				"group": "Level_04",
 				"title": "rostring",
 				"subject": "Write a program that takes a string and displays this string after rotating it one word to the left.",
-				"code": "#include <unistd.h>\n#include <stdlib.h>\n\nvoid\tft_putstr(char *str)\n{\n\tint i;\n\n\ti = 0;\n\twhile (str[i] != '\\0')\n\t{\n\t\twrite(1, &str[i], 1);\n\t\ti++;\n\t}\n}\n\nchar\t**ft_split(char *str)\n{\n\tint i;\n\tint i2;\n\tint i3;\n\tchar **tab;\n\n\ti = 0;\n\ti2 = 0;\n\ttab = (char**)malloc(sizeof(char) * 100);\n\twhile (str[i] == ' ' || str[i] == '\\t')\n\t\ti++;\n\twhile (str[i] != '\\0')\n\t{\n\t\tif (str[i] != ' ' && str[i] != '\\t')\n\t\t{\n\t\t\ti3 = 0;\n\t\t\ttab[i2] = (char*)malloc(sizeof(char) * 100);\n\t\t\twhile (str[i] != ' ' && str[i] != '\\t' && str[i])\n\t\t\t{\n\t\t\t\ttab[i2][i3] = str[i];\n\t\t\t\ti++;\n\t\t\t\ti3++;\n\t\t\t}\n\t\t\ttab[i2][i3] = '\\0';\n\t\t\ti2++;\n\t\t}\n\t\telse\n\t\t\ti++;\n\t}\n\ttab[i2] = 0;\n\treturn (tab);\n}\n\nint\t\tmain(int ac, char **av)\n{\n\tint i;\n\tchar **tab;\n\n\ti = 1;\n\tif (ac > 1)\n\t{\n\t\ttab = ft_split(av[1]);\n\t\twhile (tab[i])\n\t\t{\n\t\t\tft_putstr(tab[i]);\n\t\t\twrite(1, \" \", 1);\n\t\t\ti++;\n\t\t}\n\t\tft_putstr(tab[0]);\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
+				"code": "#include <unistd.h>\n\nint main(int ac, char **av)\n{\n\tint i;\n\tint start;\n\tint end;\n\tint first_start;\n\tint first_end;\n\tint length;\n\tint printed;\n\n\tif (ac == 2)\n\t{\n\t\tlength = 0;\n\t\twhile (av[1][length] != '\\0')\n\t\t\tlength++;\n\t\ti = 0;\n\t\twhile (i < length && (unsigned char)av[1][i] <= 32)\n\t\t\ti++;\n\t\tfirst_start = i;\n\t\twhile (i < length && (unsigned char)av[1][i] > 32)\n\t\t\ti++;\n\t\tfirst_end = i;\n\t\tprinted = 0;\n\t\twhile (i < length)\n\t\t{\n\t\t\twhile (i < length && (unsigned char)av[1][i] <= 32)\n\t\t\t\ti++;\n\t\t\tif (i == length)\n\t\t\t\tbreak;\n\t\t\tstart = i;\n\t\t\twhile (i < length && (unsigned char)av[1][i] > 32)\n\t\t\t\ti++;\n\t\t\tend = i;\n\t\t\tif (printed)\n\t\t\t\twrite(1, \" \", 1);\n\t\t\twrite(1, &av[1][start], end - start);\n\t\t\tprinted = 1;\n\t\t}\n\t\tif (first_start < first_end)\n\t\t{\n\t\t\tif (printed)\n\t\t\t\twrite(1, \" \", 1);\n\t\t\twrite(1, &av[1][first_start], first_end - first_start);\n\t\t}\n\t}\n\twrite(1, \"\\n\", 1);\n\treturn (0);\n}"
 		},
 		{
 				"level": 56,
 				"group": "Level_04",
 				"title": "sort_int_tab",
 				"subject": "Write the following function: void sort_int_tab(int *tab, unsigned int size);",
-				"code": "void\tsort_int_tab(int *tab, unsigned int size)\n{\n\tunsigned int i;\n\tint tmp;\n\n\ti = 0;\n\twhile (i < size)\n\t{\n\t\tif (tab[i] > tab[i + 1])\n\t\t{\n\t\t\ttmp = tab[i];\n\t\t\ttab[i] = tab[i + 1];\n\t\t\ttab[i + 1] = tmp;\n\t\t\ti = -1;\n\t\t}\n\t\ti++;\n\t}\n}"
+				"code": "void sort_int_tab(int *tab, unsigned int size)\n{\n\tunsigned int i;\n\tint temp;\n\n\tif (tab == 0 || size < 2)\n\t\treturn;\n\ti = 0;\n\twhile (i + 1 < size)\n\t{\n\t\tif (tab[i] > tab[i + 1])\n\t\t{\n\t\t\ttemp = tab[i];\n\t\t\ttab[i] = tab[i + 1];\n\t\t\ttab[i + 1] = temp;\n\t\t\tif (i > 0)\n\t\t\t\ti--;\n\t\t}\n\t\telse\n\t\t\ti++;\n\t}\n}"
 		},
 		{
 				"level": 57,
 				"group": "Level_04",
 				"title": "sort_list",
 				"subject": "Write the following functions: t_list *sort_list(t_list* lst, int (*cmp)(int, int));",
-				"code": "#include \"list.h\"\n\nt_list\t*sort_list(t_list* lst, int (*cmp)(int, int))\n{\n\tint swap;\n\tt_list *tmp;\n\n\ttmp = lst;\n\twhile (lst->next != 0)\n\t{\n\t\tif (((*cmp)(lst->data, lst->next->data)) == 0)\n\t\t{\n\t\t\tswap = lst->data;\n\t\t\tlst->data = lst->next->data;\n\t\t\tlst->next->data = swap;\n\t\t\tlst = tmp;\n\t\t}\n\t\telse\n\t\t\tlst = lst->next;\n\t}\n\tlst = tmp;\n\treturn (lst);\n}"
+				"code": "#include \"list.h\"\n\nt_list *sort_list(t_list *lst, int (*cmp)(int, int))\n{\n\tt_list *head;\n\tt_list *current;\n\tint swapped;\n\tint temp;\n\n\tif (lst == NULL || cmp == NULL)\n\t\treturn (lst);\n\thead = lst;\n\tdo\n\t{\n\t\tswapped = 0;\n\t\tcurrent = head;\n\t\twhile (current->next != NULL)\n\t\t{\n\t\t\tif (cmp(current->data, current->next->data) > 0)\n\t\t\t{\n\t\t\t\ttemp = current->data;\n\t\t\t\tcurrent->data = current->next->data;\n\t\t\t\tcurrent->next->data = temp;\n\t\t\t\tswapped = 1;\n\t\t\t}\n\t\t\tcurrent = current->next;\n\t\t}\n\t} while (swapped);\n\treturn (head);\n}"
 		}
 ];

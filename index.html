@@ -630,6 +630,10 @@
 			gap: 0.35rem;
 		}
 
+		.touch-tab-button {
+			display: none;
+		}
+
 		.admin-link {
 			color: var(--muted);
 			font-size: 0.75rem;
@@ -782,6 +786,10 @@
 			pointer-events: none;
 			transition: opacity 180ms ease;
 			z-index: 50;
+		}
+
+		.overlay[hidden] {
+			display: none;
 		}
 
 		.overlay.open {
@@ -948,6 +956,12 @@
 				grid-template-columns: 1fr;
 			}
 		}
+
+		@media (pointer: coarse), (max-width: 700px) {
+			.touch-tab-button {
+				display: inline-flex;
+			}
+		}
 	</style>
 </head>
 <body>
@@ -1002,9 +1016,7 @@
 		<section
 			class="code-stage"
 			id="code-stage"
-			tabindex="0"
 			aria-label="C code typing area"
-			aria-describedby="typing-instructions"
 		>
 			<div class="editor-tabbar" aria-hidden="true">
 				<div class="editor-tab">
@@ -1019,12 +1031,22 @@
 				<div class="active-line" id="active-line"></div>
 				<div class="caret blink" id="caret"></div>
 			</div>
+			<textarea
+				class="visually-hidden"
+				id="typing-input"
+				autocomplete="off"
+				autocapitalize="off"
+				spellcheck="false"
+				aria-label="Type the highlighted C code"
+				aria-describedby="typing-instructions"
+			></textarea>
 		</section>
 
 		<footer class="footer-bar">
 			<div class="hint-group" id="typing-instructions">
 				<span class="hint-intro">Type the highlighted code</span>
 				<span><span class="kbd">Enter</span> auto-indents</span>
+				<button type="button" class="btn-ghost touch-tab-button" id="touch-tab-btn" aria-label="Type a tab character">Tab</button>
 				<span><span class="kbd">Tab</span> then <span class="kbd">Enter</span> restarts</span>
 				<span class="status-msg" id="status-msg">Fix highlighted errors to complete (use arrow keys to navigate)</span>
 			</div>
@@ -1043,7 +1065,7 @@
 	</main>
 
 	<!-- Level Complete / Final Summary Modal -->
-	<div class="overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+	<div class="overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
 		<div class="modal">
 			<div class="modal-header">
 				<span class="modal-kicker" id="modal-kicker">Level Complete</span>
@@ -1072,7 +1094,7 @@
 	</div>
 
 	<!-- Projects & Saved Times Modal -->
-	<div class="overlay" id="projects-overlay" role="dialog" aria-modal="true" aria-labelledby="projects-modal-title">
+	<div class="overlay" id="projects-overlay" role="dialog" aria-modal="true" aria-labelledby="projects-modal-title" hidden>
 		<div class="modal">
 			<div class="modal-header">
 				<span class="modal-kicker">Saved Progress</span>
@@ -1090,16 +1112,33 @@
 	<script src="levels.js"></script>
 	<script>
 		const CUSTOM_LEVELS_KEY = "42type_custom_levels_v1";
+		function isValidLevels(value) {
+			return Array.isArray(value) && value.length > 0 && value.every((item) =>
+				item !== null &&
+				typeof item === "object" &&
+				!Array.isArray(item) &&
+				typeof item.title === "string" &&
+				item.title.trim().length > 0 &&
+				typeof item.subject === "string" &&
+				typeof item.code === "string" &&
+				(item.group === undefined || typeof item.group === "string")
+			);
+		}
+
 		(function applyCustomLevels() {
 			try {
 				const raw = localStorage.getItem(CUSTOM_LEVELS_KEY);
 				if (!raw) return;
 				const parsed = JSON.parse(raw);
-				if (Array.isArray(parsed) && parsed.length > 0) {
+				if (isValidLevels(parsed)) {
 					levelsData.length = 0;
 					parsed.forEach((item, i) => levelsData.push({ ...item, level: i + 1 }));
+				} else {
+					console.error("Ignoring invalid custom exercise data in local storage.");
 				}
-			} catch {}
+			} catch (error) {
+				console.error("Could not load custom exercise data.", error);
+			}
 		})();
 
 		// DOM Elements
@@ -1116,6 +1155,7 @@
 		const progressFill = document.getElementById("progress-fill");
 		const typingProgress = document.getElementById("typing-progress");
 		const codeStage = document.getElementById("code-stage");
+		const typingInput = document.getElementById("typing-input");
 		const editorTabbar = document.querySelector(".editor-tabbar");
 		const lineNumbersEl = document.getElementById("line-numbers");
 		const codeContainer = document.getElementById("code-container");
@@ -1139,6 +1179,7 @@
 		const levelBestEl = document.getElementById("level-best");
 		const projectsBtn = document.getElementById("projects-btn");
 		const randomSubjectBtn = document.getElementById("random-subject-btn");
+		const touchTabBtn = document.getElementById("touch-tab-btn");
 		const projectsOverlay = document.getElementById("projects-overlay");
 		const projectTabsEl = document.getElementById("project-tabs");
 		const projectsListEl = document.getElementById("projects-list");
@@ -1151,6 +1192,8 @@
 		let currentLevelIndex = 0;
 		let chars = [];
 		let charSpans = [];
+		let currentCharSpan = null;
+		let lineStartIndices = [];
 		let states = []; // 'untyped' | 'correct' | 'incorrect'
 		let autoIndented = [];
 		let cursor = 0;
@@ -1168,13 +1211,18 @@
 		let isProjectsOpen = false;
 		let activeGroupFilter = "All";
 		let levelResults = [];
+		let modalReturnFocus = null;
+		let projectsReturnFocus = null;
 		let savedProgress = loadProgress();
 
 		function loadProgress() {
 			try {
 				const raw = localStorage.getItem(STORAGE_KEY);
-				return raw ? JSON.parse(raw) : {};
-			} catch {
+				if (!raw) return {};
+				const parsed = JSON.parse(raw);
+				return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+			} catch (error) {
+				console.error("Could not load saved practice progress.", error);
 				return {};
 			}
 		}
@@ -1182,8 +1230,8 @@
 		function saveProgress() {
 			try {
 				localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
-			} catch {
-				// Ignore storage quota / privacy mode errors
+			} catch (error) {
+				console.error("Could not save practice progress.", error);
 			}
 		}
 
@@ -1217,8 +1265,15 @@
 
 		function updateLevelBestDisplay(project) {
 			const record = savedProgress[getProjectKey(project)];
+			levelBestEl.textContent = "";
 			if (record) {
-				levelBestEl.innerHTML = `Best: <strong>${formatTimeInMinutes(record.bestTime)}</strong> · ${record.runs} ${record.runs === 1 ? "run" : "runs"}`;
+				const bestTime = document.createElement("strong");
+				bestTime.textContent = formatTimeInMinutes(record.bestTime);
+				levelBestEl.append(
+					document.createTextNode("Best: "),
+					bestTime,
+					document.createTextNode(` · ${record.runs} ${record.runs === 1 ? "run" : "runs"}`)
+				);
 			} else {
 				levelBestEl.textContent = "No time saved yet";
 			}
@@ -1259,15 +1314,34 @@
 
 				const left = document.createElement("div");
 				left.className = "project-row-left";
-				const groupTag = project.group ? `<span class="project-group-tag">${project.group.replace("Level_", "L")}</span>` : "";
-				left.innerHTML = `<span class="project-num">#${project.level}</span>${groupTag}<span class="project-name">${project.title}</span>`;
+				const projectNumber = document.createElement("span");
+				projectNumber.className = "project-num";
+				projectNumber.textContent = `#${project.level}`;
+				left.appendChild(projectNumber);
+				if (project.group) {
+					const groupTag = document.createElement("span");
+					groupTag.className = "project-group-tag";
+					groupTag.textContent = project.group.replace("Level_", "L");
+					left.appendChild(groupTag);
+				}
+				const projectName = document.createElement("span");
+				projectName.className = "project-name";
+				projectName.textContent = project.title;
+				left.appendChild(projectName);
 
 				const stats = document.createElement("div");
 				stats.className = "project-row-stats";
 				if (record) {
-					stats.innerHTML = `<span class="project-best-time">${formatTimeInMinutes(record.bestTime)}</span><span>${record.bestWpm} wpm</span><span>${record.runs}x</span>`;
+					const bestTime = document.createElement("span");
+					bestTime.className = "project-best-time";
+					bestTime.textContent = formatTimeInMinutes(record.bestTime);
+					const bestWpm = document.createElement("span");
+					bestWpm.textContent = `${record.bestWpm} wpm`;
+					const runs = document.createElement("span");
+					runs.textContent = `${record.runs}x`;
+					stats.append(bestTime, bestWpm, runs);
 				} else {
-					stats.innerHTML = `<span>—</span>`;
+					stats.textContent = "—";
 				}
 
 				row.appendChild(left);
@@ -1278,15 +1352,23 @@
 
 		function openProjectsModal() {
 			isProjectsOpen = true;
+			projectsReturnFocus = document.activeElement;
 			renderProjectTabs();
 			renderProjectsList();
+			projectsOverlay.hidden = false;
 			projectsOverlay.classList.add("open");
+			projectsCloseBtn.focus();
 		}
 
 		function closeProjectsModal() {
 			isProjectsOpen = false;
 			projectsOverlay.classList.remove("open");
-			codeStage.focus();
+			projectsOverlay.hidden = true;
+			const returnFocus = projectsReturnFocus;
+			projectsReturnFocus = null;
+			if (returnFocus && returnFocus.isConnected) {
+				returnFocus.focus();
+			}
 		}
 
 		function getGroupIndices(groupName) {
@@ -1308,7 +1390,7 @@
 			});
 		}
 
-		function initLevel(index) {
+		function initLevel(index, focusInput = true) {
 			currentLevelIndex = index;
 			const level = levelsData[currentLevelIndex];
 
@@ -1347,7 +1429,9 @@
 			updateHud(0);
 			updateProgress();
 			positionCaret();
-			codeStage.focus();
+			if (focusInput || !window.matchMedia("(pointer: coarse)").matches) {
+				typingInput.focus();
+			}
 		}
 
 		const C_KEYWORDS = new Set([
@@ -1405,7 +1489,11 @@
 
 		function renderCode() {
 			const syntaxClasses = tokenizeCCode(chars.join(""));
-			const lineCount = chars.reduce((count, ch) => count + (ch === "\n" ? 1 : 0), 1);
+			lineStartIndices = [0];
+			chars.forEach((ch, index) => {
+				if (ch === "\n") lineStartIndices.push(index + 1);
+			});
+			const lineCount = lineStartIndices.length;
 			lineNumbersEl.innerHTML = "";
 			for (let line = 1; line <= lineCount; line++) {
 				const lineNumber = document.createElement("span");
@@ -1418,6 +1506,7 @@
 			codeContainer.appendChild(activeLineEl);
 			codeContainer.appendChild(caretEl);
 			charSpans = [];
+			currentCharSpan = null;
 
 			chars.forEach((ch, idx) => {
 				const span = document.createElement("span");
@@ -1521,7 +1610,10 @@
 		}
 
 		function positionCaret() {
-			charSpans.forEach((span) => span.classList.remove("current"));
+			if (currentCharSpan) {
+				currentCharSpan.classList.remove("current");
+				currentCharSpan = null;
+			}
 			const previousActiveLine = lineNumbersEl.querySelector(".active");
 			if (previousActiveLine) {
 				previousActiveLine.classList.remove("active");
@@ -1535,6 +1627,7 @@
 			if (cursor < charSpans.length) {
 				const target = charSpans[cursor];
 				target.classList.add("current");
+				currentCharSpan = target;
 				left = target.offsetLeft;
 				top = target.offsetTop;
 			} else {
@@ -1543,10 +1636,7 @@
 				top = last.offsetTop;
 			}
 
-			let lineIndex = 0;
-			for (let i = 0; i < cursor; i++) {
-				if (chars[i] === "\n") lineIndex++;
-			}
+			const lineIndex = findLineIndex(cursor);
 			const activeLineNumber = lineNumbersEl.children[lineIndex];
 			if (activeLineNumber) {
 				activeLineNumber.classList.add("active");
@@ -1672,15 +1762,25 @@
 		}
 
 		function getLineBounds(pos) {
-			let start = pos;
-			while (start > 0 && chars[start - 1] !== "\n") {
-				start--;
-			}
-			let end = pos;
-			while (end < chars.length && chars[end] !== "\n") {
-				end++;
-			}
+			const lineIndex = findLineIndex(pos);
+			const start = lineStartIndices[lineIndex];
+			const nextLineStart = lineStartIndices[lineIndex + 1];
+			const end = nextLineStart === undefined ? chars.length : nextLineStart - 1;
 			return { start, end };
+		}
+
+		function findLineIndex(pos) {
+			let low = 0;
+			let high = lineStartIndices.length;
+			while (low + 1 < high) {
+				const middle = Math.floor((low + high) / 2);
+				if (lineStartIndices[middle] <= pos) {
+					low = middle;
+				} else {
+					high = middle;
+				}
+			}
+			return low;
 		}
 
 		function moveCursorByArrow(key) {
@@ -1744,7 +1844,7 @@
 				acc
 			};
 
-			if (currentLevelIndex === levelsData.length - 1) {
+			if (levelsData.every((_, index) => Boolean(levelResults[index]))) {
 				showSummaryModal();
 			} else {
 				showLevelModal(wpm, elapsedSec, acc, isNewBest);
@@ -1763,8 +1863,11 @@
 			modalTime.textContent = formatTimeInMinutes(elapsedSec);
 			modalAcc.textContent = `${acc}%`;
 			modalRetryBtn.classList.remove("hidden");
-			modalNextBtn.textContent = "Next Level ↵";
+			modalNextBtn.textContent = currentLevelIndex < levelsData.length - 1 ? "Next Level ↵" : "Choose a level";
+			modalReturnFocus = document.activeElement;
+			modalOverlay.hidden = false;
 			modalOverlay.classList.add("open");
+			modalRetryBtn.focus();
 		}
 
 		function showSummaryModal() {
@@ -1786,11 +1889,20 @@
 			modalAcc.textContent = `${avgAcc}%`;
 			modalRetryBtn.classList.add("hidden");
 			modalNextBtn.textContent = "Play Again ↵";
+			modalReturnFocus = document.activeElement;
+			modalOverlay.hidden = false;
 			modalOverlay.classList.add("open");
+			modalNextBtn.focus();
 		}
 
 		function closeModal() {
 			modalOverlay.classList.remove("open");
+			modalOverlay.hidden = true;
+			const returnFocus = modalReturnFocus;
+			modalReturnFocus = null;
+			if (returnFocus && returnFocus.isConnected) {
+				returnFocus.focus();
+			}
 		}
 
 		function advanceOrRestart() {
@@ -1799,51 +1911,111 @@
 				initLevel(0);
 			} else if (currentLevelIndex < levelsData.length - 1) {
 				initLevel(currentLevelIndex + 1);
+			} else {
+				isLevelComplete = false;
+				closeModal();
+				levelSelect.focus();
+			}
+		}
+
+		function handleDialogKeydown(event, overlay, closeDialog) {
+			if (overlay.hidden) return false;
+			if (event.key === "Escape") {
+				event.preventDefault();
+				closeDialog();
+				return true;
+			}
+			if (event.key !== "Tab") return false;
+
+			const focusable = Array.from(overlay.querySelectorAll(
+				'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+			)).filter((element) => element.getClientRects().length > 0);
+			if (focusable.length === 0) {
+				event.preventDefault();
+				return true;
+			}
+
+			const first = focusable[0];
+			const last = focusable[focusable.length - 1];
+			if (!overlay.contains(document.activeElement)) {
+				event.preventDefault();
+				(event.shiftKey ? last : first).focus();
+			} else if (event.shiftKey && document.activeElement === first) {
+				event.preventDefault();
+				last.focus();
+			} else if (!event.shiftKey && document.activeElement === last) {
+				event.preventDefault();
+				first.focus();
+			}
+			return true;
+		}
+
+		function handleTabKey() {
+			const tabIsExpected = cursor < chars.length && chars[cursor] === "\t";
+			tabPressedAt = tabIsExpected ? 0 : performance.now();
+			if (tabIsExpected) handleTypingKey("Tab");
+		}
+
+		function handleEnterKey() {
+			if (tabPressedAt !== 0 && performance.now() - tabPressedAt < 750) {
+				tabPressedAt = 0;
+				initLevel(currentLevelIndex);
+				return;
+			}
+			tabPressedAt = 0;
+			handleTypingKey("Enter");
+		}
+
+		function handleInsertedText(text) {
+			const normalized = text.replace(/\r\n?/g, "\n");
+			for (const character of normalized) {
+				if (character === "\t") {
+					handleTabKey();
+				} else if (character === "\n") {
+					tabPressedAt = 0;
+					handleTypingKey("Enter");
+				} else {
+					tabPressedAt = 0;
+					handleTypingKey(character);
+				}
 			}
 		}
 
 		// Keyboard Handling
 		document.addEventListener("keydown", (e) => {
+			if (!modalOverlay.hidden && handleDialogKeydown(e, modalOverlay, closeModal)) {
+				return;
+			}
+			if (!projectsOverlay.hidden && handleDialogKeydown(e, projectsOverlay, closeProjectsModal)) {
+				return;
+			}
 			if (isProjectsOpen) {
-				if (e.key === "Escape") {
-					e.preventDefault();
-					closeProjectsModal();
-				}
 				return;
 			}
 
-			// Modal open: Enter advances to next level or restarts
 			if (isLevelComplete) {
-				if (e.key === "Enter") {
+				if (e.key === "Enter" && (e.target === typingInput || e.target === codeStage)) {
 					e.preventDefault();
 					advanceOrRestart();
 				}
 				return;
 			}
 
-			if (e.target !== codeStage) {
+			if (e.target !== typingInput) {
 				return;
 			}
 
 			// Prevent Tab from moving browser focus
 			if (e.key === "Tab") {
 				e.preventDefault();
-				tabPressedAt = performance.now();
-				if (cursor < chars.length && chars[cursor] === "\t") {
-					handleTypingKey("Tab");
-				}
+				handleTabKey();
 				return;
 			}
-
-			// Tab + Enter shortcut to restart current level
-			if (e.key === "Enter" && performance.now() - tabPressedAt < 750) {
-				e.preventDefault();
-				initLevel(currentLevelIndex);
-				return;
-			}
+			if (e.key !== "Enter") tabPressedAt = 0;
 
 			// Ignore modifier shortcuts (Ctrl+C, Ctrl+R, etc.)
 			if (e.ctrlKey || e.metaKey || e.altKey) {
+				tabPressedAt = 0;
 				return;
 			}
 
@@ -1861,9 +2033,10 @@
 
 			if (e.key === "Enter") {
 				e.preventDefault();
-				handleTypingKey("Enter");
+				handleEnterKey();
 				return;
 			}
+			tabPressedAt = 0;
 
 			// Single printable characters
 			if (e.key.length === 1) {
@@ -1872,8 +2045,37 @@
 			}
 		});
 
+		typingInput.addEventListener("beforeinput", (event) => {
+			if (!event.cancelable) return;
+			if (event.inputType === "deleteContentBackward") {
+				event.preventDefault();
+				handleBackspace();
+			} else if (event.inputType === "insertLineBreak" || event.inputType === "insertParagraph") {
+				event.preventDefault();
+				handleEnterKey();
+			} else if (event.inputType === "insertText" && event.data) {
+				event.preventDefault();
+				handleInsertedText(event.data);
+			}
+		});
+
+		typingInput.addEventListener("input", () => {
+			if (!typingInput.value) return;
+			const insertedText = typingInput.value;
+			typingInput.value = "";
+			handleInsertedText(insertedText);
+		});
+
+		typingInput.addEventListener("focus", () => codeStage.classList.add("active"));
+		typingInput.addEventListener("blur", () => codeStage.classList.remove("active"));
+
 		codeStage.addEventListener("click", () => {
-			codeStage.focus();
+			typingInput.focus();
+		});
+
+		touchTabBtn.addEventListener("click", () => {
+			handleTabKey();
+			typingInput.focus();
 		});
 
 		restartBtn.addEventListener("click", () => {
@@ -1936,7 +2138,7 @@
 			const currentGroup = levelsData[currentLevelIndex].group || "Subjects";
 			const candidates = getGroupIndices(currentGroup).filter((idx) => idx !== currentLevelIndex);
 			if (candidates.length === 0) {
-				codeStage.focus();
+				typingInput.focus();
 				return;
 			}
 			const randomIdx = candidates[Math.floor(Math.random() * candidates.length)];
@@ -1947,7 +2149,7 @@
 		const urlParams = new URLSearchParams(window.location.search);
 		const startIdx = Math.max(0, Math.min(levelsData.length - 1, parseInt(urlParams.get("level") || "0", 10) || 0));
 		populateLevelSelect();
-		initLevel(startIdx);
+		initLevel(startIdx, false);
 	</script>
 </body>
 </html>
