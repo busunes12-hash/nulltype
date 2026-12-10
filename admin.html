@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>42type Admin — Subjects &amp; Solutions</title>
+	<title>nulltype Admin — Subjects &amp; Solutions</title>
 	<style>
 		:root {
 			--bg: #18181b;
@@ -411,8 +411,8 @@
 <body>
 	<header class="topbar">
 		<div class="brand">
-			<span class="brand-badge">42</span>
-			<span>admin</span>
+			<span class="brand-badge">\0</span>
+			<span>nulltype admin</span>
 		</div>
 		<div class="top-actions">
 			<a href="index.html" class="btn">← Practice App</a>
@@ -746,10 +746,10 @@
 			const url = URL.createObjectURL(blob);
 			const a = document.createElement("a");
 			a.href = url;
-			a.download = "42type-levels.json";
+			a.download = "nulltype-levels.json";
 			a.click();
 			URL.revokeObjectURL(url);
-			showToast("Exported 42type-levels.json");
+			showToast("Exported nulltype-levels.json");
 		});
 
 		const importInput = document.getElementById("import-file-input");

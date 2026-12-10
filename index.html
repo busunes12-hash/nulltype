@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>42type — C Norminette Typing Practice</title>
+	<title>nulltype — C Norminette Typing Practice</title>
 	<style>
 		:root {
 			--bg: #18181b;
@@ -618,8 +618,8 @@
 	<main class="app">
 		<header class="topbar">
 			<div class="brand">
-				<span class="brand-badge">42</span>
-				<span>type</span>
+				<span class="brand-badge">\0</span>
+				<span>nulltype</span>
 			</div>
 			<div class="hud" aria-live="polite">
 				<div class="hud-item">
@@ -1222,7 +1222,7 @@
 			const avgAcc = Math.round(completed.reduce((sum, r) => sum + r.acc, 0) / count);
 
 			modalKicker.textContent = "All Levels Complete";
-			modalTitle.textContent = "42 Piscine Summary";
+			modalTitle.textContent = "nulltype Summary";
 			modalBestBadge.classList.add("hidden");
 			statWpmLabel.textContent = "Avg WPM";
 			statTimeLabel.textContent = "Total Time";
