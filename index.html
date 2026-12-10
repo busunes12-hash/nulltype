@@ -335,6 +335,105 @@
 			background: var(--surface);
 		}
 
+		.level-best {
+			font-family: var(--font-mono);
+			font-size: 0.78rem;
+			color: var(--muted);
+			margin-left: auto;
+		}
+
+		.level-best strong {
+			color: var(--accent);
+			font-weight: 600;
+		}
+
+		.footer-actions {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.modal-badge {
+			display: inline-block;
+			align-self: flex-start;
+			font-family: var(--font-mono);
+			font-size: 0.72rem;
+			font-weight: 700;
+			color: var(--bg);
+			background: var(--accent);
+			padding: 0.16rem 0.5rem;
+			border-radius: 4px;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
+
+		.projects-list {
+			display: flex;
+			flex-direction: column;
+			gap: 0.55rem;
+			max-height: 52vh;
+			overflow-y: auto;
+		}
+
+		.project-row {
+			width: 100%;
+			background: var(--bg);
+			border: 1px solid var(--surface-border);
+			border-radius: 8px;
+			padding: 0.75rem 0.9rem;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+			cursor: pointer;
+			text-align: left;
+			color: var(--correct);
+			font-family: var(--font-mono);
+			transition: border-color 120ms ease, background-color 120ms ease;
+		}
+
+		.project-row:hover {
+			border-color: var(--muted);
+		}
+
+		.project-row.active {
+			border-color: var(--accent);
+			background: rgba(226, 183, 20, 0.06);
+		}
+
+		.project-row-left {
+			display: flex;
+			align-items: center;
+			gap: 0.65rem;
+			min-width: 0;
+		}
+
+		.project-num {
+			font-size: 0.75rem;
+			color: var(--muted);
+			min-width: 2.2ch;
+		}
+
+		.project-name {
+			font-size: 0.92rem;
+			font-weight: 600;
+			color: var(--correct);
+		}
+
+		.project-row-stats {
+			display: flex;
+			align-items: center;
+			gap: 0.85rem;
+			font-size: 0.78rem;
+			color: var(--muted);
+			flex-shrink: 0;
+		}
+
+		.project-best-time {
+			color: var(--accent);
+			font-weight: 600;
+		}
+
 		/* Modal / Summary Overlay */
 		.overlay {
 			position: fixed;
@@ -500,6 +599,7 @@
 			<div class="level-meta">
 				<span class="level-pill" id="level-indicator">Level 1 / 4</span>
 				<h1 class="level-title" id="level-title">ft_putchar</h1>
+				<span class="level-best" id="level-best"></span>
 			</div>
 			<p class="level-subject" id="level-subject"></p>
 		</section>
@@ -525,9 +625,14 @@
 				<span><span class="kbd">Enter</span> auto-indents</span>
 				<span class="status-msg" id="status-msg">Fix highlighted errors to complete</span>
 			</div>
-			<button type="button" class="btn-ghost" id="restart-btn" title="Restart level (Tab + Enter)">
-				<span>↻ Restart</span>
-			</button>
+			<div class="footer-actions">
+				<button type="button" class="btn-ghost" id="projects-btn" title="View all projects & saved times">
+					<span>☰ Projects</span>
+				</button>
+				<button type="button" class="btn-ghost" id="restart-btn" title="Restart level (Tab + Enter)">
+					<span>↻ Restart</span>
+				</button>
+			</div>
 		</footer>
 	</main>
 
@@ -537,6 +642,7 @@
 			<div class="modal-header">
 				<span class="modal-kicker" id="modal-kicker">Level Complete</span>
 				<h2 class="modal-title" id="modal-title">ft_putchar</h2>
+				<span class="modal-badge hidden" id="modal-best-badge">New Best Time!</span>
 			</div>
 			<div class="stats-grid">
 				<div class="stat-card">
@@ -555,6 +661,21 @@
 			<div class="modal-actions">
 				<button type="button" class="btn-ghost" id="modal-retry-btn">Retry</button>
 				<button type="button" class="btn-primary" id="modal-next-btn">Next Level ↵</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Projects & Saved Times Modal -->
+	<div class="overlay" id="projects-overlay" role="dialog" aria-modal="true" aria-labelledby="projects-modal-title">
+		<div class="modal">
+			<div class="modal-header">
+				<span class="modal-kicker">Saved Progress</span>
+				<h2 class="modal-title" id="projects-modal-title">Projects &amp; Times</h2>
+			</div>
+			<div class="projects-list" id="projects-list"></div>
+			<div class="modal-actions">
+				<button type="button" class="btn-ghost" id="clear-progress-btn">Clear Times</button>
+				<button type="button" class="btn-primary" id="projects-close-btn">Close</button>
 			</div>
 		</div>
 	</div>
@@ -612,6 +733,15 @@
 		const statAccLabel = document.getElementById("stat-acc-label");
 		const modalRetryBtn = document.getElementById("modal-retry-btn");
 		const modalNextBtn = document.getElementById("modal-next-btn");
+		const modalBestBadge = document.getElementById("modal-best-badge");
+		const levelBestEl = document.getElementById("level-best");
+		const projectsBtn = document.getElementById("projects-btn");
+		const projectsOverlay = document.getElementById("projects-overlay");
+		const projectsListEl = document.getElementById("projects-list");
+		const clearProgressBtn = document.getElementById("clear-progress-btn");
+		const projectsCloseBtn = document.getElementById("projects-close-btn");
+
+		const STORAGE_KEY = "42type_progress_v1";
 
 		// Application State
 		let currentLevelIndex = 0;
@@ -630,7 +760,98 @@
 		let totalKeystrokes = 0;
 		let isLevelComplete = false;
 		let isSummaryOpen = false;
+		let isProjectsOpen = false;
 		let levelResults = [];
+		let savedProgress = loadProgress();
+
+		function loadProgress() {
+			try {
+				const raw = localStorage.getItem(STORAGE_KEY);
+				return raw ? JSON.parse(raw) : {};
+			} catch {
+				return {};
+			}
+		}
+
+		function saveProgress() {
+			try {
+				localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
+			} catch {
+				// Ignore storage quota / privacy mode errors
+			}
+		}
+
+		function getProjectKey(project) {
+			return project.title;
+		}
+
+		function recordProjectRun(project, elapsedSec, wpm, acc) {
+			const key = getProjectKey(project);
+			const prev = savedProgress[key];
+			const isNewBest = !prev || elapsedSec < prev.bestTime;
+
+			savedProgress[key] = {
+				bestTime: prev ? Math.min(prev.bestTime, elapsedSec) : elapsedSec,
+				lastTime: elapsedSec,
+				bestWpm: prev ? Math.max(prev.bestWpm, wpm) : wpm,
+				lastAcc: acc,
+				runs: prev ? prev.runs + 1 : 1,
+				updatedAt: new Date().toISOString()
+			};
+			saveProgress();
+			return isNewBest;
+		}
+
+		function updateLevelBestDisplay(project) {
+			const record = savedProgress[getProjectKey(project)];
+			if (record) {
+				levelBestEl.innerHTML = `Best: <strong>${record.bestTime.toFixed(1)}s</strong> · ${record.runs} ${record.runs === 1 ? "run" : "runs"}`;
+			} else {
+				levelBestEl.textContent = "No time saved yet";
+			}
+		}
+
+		function renderProjectsList() {
+			projectsListEl.innerHTML = "";
+			levelsData.forEach((project, idx) => {
+				const record = savedProgress[getProjectKey(project)];
+				const row = document.createElement("button");
+				row.type = "button";
+				row.className = "project-row" + (idx === currentLevelIndex ? " active" : "");
+
+				const left = document.createElement("div");
+				left.className = "project-row-left";
+				left.innerHTML = `<span class="project-num">#${project.level}</span><span class="project-name">${project.title}</span>`;
+
+				const stats = document.createElement("div");
+				stats.className = "project-row-stats";
+				if (record) {
+					stats.innerHTML = `<span class="project-best-time">${record.bestTime.toFixed(1)}s</span><span>${record.bestWpm} wpm</span><span>${record.runs}x</span>`;
+				} else {
+					stats.innerHTML = `<span>—</span>`;
+				}
+
+				row.appendChild(left);
+				row.appendChild(stats);
+				row.addEventListener("click", () => {
+					closeProjectsModal();
+					initLevel(idx);
+				});
+				projectsListEl.appendChild(row);
+			});
+		}
+
+		function openProjectsModal() {
+			isProjectsOpen = true;
+			renderProjectsList();
+			projectsOverlay.classList.add("open");
+		}
+
+		function closeProjectsModal() {
+			isProjectsOpen = false;
+			projectsOverlay.classList.remove("open");
+			codeStage.focus();
+		}
 
 		function initLevel(index) {
 			currentLevelIndex = index;
@@ -651,6 +872,7 @@
 			levelIndicator.textContent = `Level ${level.level} / ${levelsData.length}`;
 			levelTitle.textContent = level.title;
 			levelSubject.textContent = level.subject;
+			updateLevelBestDisplay(level);
 
 			chars = Array.from(level.code);
 			states = new Array(chars.length).fill("untyped");
@@ -887,9 +1109,13 @@
 
 			updateHud(elapsedSec);
 
+			const project = levelsData[currentLevelIndex];
+			const isNewBest = recordProjectRun(project, elapsedSec, wpm, acc);
+			updateLevelBestDisplay(project);
+
 			levelResults[currentLevelIndex] = {
-				level: levelsData[currentLevelIndex].level,
-				title: levelsData[currentLevelIndex].title,
+				level: project.level,
+				title: project.title,
 				wpm,
 				time: elapsedSec,
 				acc
@@ -898,14 +1124,15 @@
 			if (currentLevelIndex === levelsData.length - 1) {
 				showSummaryModal();
 			} else {
-				showLevelModal(wpm, elapsedSec, acc);
+				showLevelModal(wpm, elapsedSec, acc, isNewBest);
 			}
 		}
 
-		function showLevelModal(wpm, elapsedSec, acc) {
+		function showLevelModal(wpm, elapsedSec, acc, isNewBest) {
 			isSummaryOpen = false;
 			modalKicker.textContent = `Level ${levelsData[currentLevelIndex].level} / ${levelsData.length} Complete`;
 			modalTitle.textContent = levelsData[currentLevelIndex].title;
+			modalBestBadge.classList.toggle("hidden", !isNewBest);
 			statWpmLabel.textContent = "WPM";
 			statTimeLabel.textContent = "Time";
 			statAccLabel.textContent = "Accuracy";
@@ -919,13 +1146,15 @@
 
 		function showSummaryModal() {
 			isSummaryOpen = true;
-			const count = levelResults.length;
-			const totalTime = levelResults.reduce((sum, r) => sum + r.time, 0);
-			const avgWpm = Math.round(levelResults.reduce((sum, r) => sum + r.wpm, 0) / count);
-			const avgAcc = Math.round(levelResults.reduce((sum, r) => sum + r.acc, 0) / count);
+			const completed = levelResults.filter(Boolean);
+			const count = completed.length || 1;
+			const totalTime = completed.reduce((sum, r) => sum + r.time, 0);
+			const avgWpm = Math.round(completed.reduce((sum, r) => sum + r.wpm, 0) / count);
+			const avgAcc = Math.round(completed.reduce((sum, r) => sum + r.acc, 0) / count);
 
 			modalKicker.textContent = "All Levels Complete";
 			modalTitle.textContent = "42 Piscine Summary";
+			modalBestBadge.classList.add("hidden");
 			statWpmLabel.textContent = "Avg WPM";
 			statTimeLabel.textContent = "Total Time";
 			statAccLabel.textContent = "Avg Accuracy";
@@ -952,6 +1181,14 @@
 
 		// Keyboard Handling
 		document.addEventListener("keydown", (e) => {
+			if (isProjectsOpen) {
+				if (e.key === "Escape") {
+					e.preventDefault();
+					closeProjectsModal();
+				}
+				return;
+			}
+
 			// Modal open: Enter advances to next level or restarts
 			if (isLevelComplete) {
 				if (e.key === "Enter") {
@@ -1016,6 +1253,27 @@
 
 		modalNextBtn.addEventListener("click", () => {
 			advanceOrRestart();
+		});
+
+		projectsBtn.addEventListener("click", () => {
+			openProjectsModal();
+		});
+
+		projectsCloseBtn.addEventListener("click", () => {
+			closeProjectsModal();
+		});
+
+		projectsOverlay.addEventListener("click", (e) => {
+			if (e.target === projectsOverlay) {
+				closeProjectsModal();
+			}
+		});
+
+		clearProgressBtn.addEventListener("click", () => {
+			savedProgress = {};
+			saveProgress();
+			updateLevelBestDisplay(levelsData[currentLevelIndex]);
+			renderProjectsList();
 		});
 
 		window.addEventListener("resize", () => {
