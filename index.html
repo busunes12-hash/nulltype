@@ -11,7 +11,6 @@
 			--bg: #18181b;
 			--surface: #202024;
 			--surface-border: #27272a;
-			--untyped: #8f8f99;
 			--correct: #e4e4e7;
 			--error: #ef4444;
 			--error-bg: rgba(239, 68, 68, 0.16);
@@ -19,6 +18,19 @@
 			--accent-dim: rgba(226, 183, 20, 0.14);
 			--muted: #a1a1aa;
 			--text-sub: #a1a1aa;
+			--editor-bg: #1e1e1e;
+			--editor-chrome: #252526;
+			--editor-gutter: #1e1e1e;
+			--editor-fg: #d4d4d4;
+			--syntax-keyword: #569cd6;
+			--syntax-type: #4ec9b0;
+			--syntax-function: #dcdcaa;
+			--syntax-string: #ce9178;
+			--syntax-number: #b5cea8;
+			--syntax-comment: #6a9955;
+			--syntax-preprocessor: #c586c0;
+			--syntax-constant: #4fc1ff;
+			--syntax-identifier: #9cdcfe;
 			--font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 			--font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
 		}
@@ -266,10 +278,13 @@
 		/* Code Typing Stage */
 		.code-stage {
 			position: relative;
-			background: var(--surface);
+			display: grid;
+			grid-template-columns: 3.5rem max-content;
+			align-content: start;
+			background: var(--editor-bg);
 			border: 1px solid var(--surface-border);
 			border-radius: 12px;
-			padding: 1.75rem 2rem;
+			padding: 0;
 			cursor: text;
 			outline: none;
 			transition: border-color 150ms ease;
@@ -285,6 +300,81 @@
 			border-color: var(--accent);
 		}
 
+		.editor-tabbar {
+			position: sticky;
+			top: 0;
+			z-index: 4;
+			grid-column: 1 / -1;
+			min-width: 100%;
+			height: 40px;
+			display: flex;
+			align-items: stretch;
+			justify-content: space-between;
+			background: var(--editor-chrome);
+			border-bottom: 1px solid #333337;
+			color: #929292;
+			font-family: var(--font-mono);
+			font-size: 0.75rem;
+			user-select: none;
+		}
+
+		.editor-tab {
+			display: flex;
+			align-items: center;
+			gap: 0.55rem;
+			padding: 0 1rem;
+			background: var(--editor-bg);
+			border-top: 1px solid var(--accent);
+			color: #cccccc;
+		}
+
+		.editor-file-icon {
+			color: #519aba;
+			font-weight: 700;
+		}
+
+		.editor-tab-close {
+			margin-left: 0.4rem;
+			color: #929292;
+		}
+
+		.editor-language {
+			display: flex;
+			align-items: center;
+			padding: 0 1rem;
+		}
+
+		.editor-gutter {
+			position: sticky;
+			left: 0;
+			z-index: 2;
+			width: 3.5rem;
+			display: flex;
+			flex-direction: column;
+			align-items: flex-end;
+			padding: 1.15rem 0.6rem;
+			background: var(--editor-gutter);
+			border-right: 1px solid #333337;
+			color: #929292;
+			font-family: var(--font-mono);
+			font-size: 1.12rem;
+			line-height: 1.75;
+			text-align: right;
+			user-select: none;
+		}
+
+		.line-number {
+			display: block;
+			min-width: 2ch;
+			padding: 0 0.2rem;
+			font-size: 0.78em;
+		}
+
+		.line-number.active {
+			background: #2a2d2e;
+			color: #c6c6c6;
+		}
+
 		button:focus-visible,
 		select:focus-visible,
 		a:focus-visible {
@@ -294,6 +384,10 @@
 
 		.code-container {
 			position: relative;
+			width: max-content;
+			min-width: max-content;
+			padding: 1.15rem 1.5rem;
+			background: var(--editor-bg);
 			font-family: var(--font-mono);
 			font-size: 1.12rem;
 			line-height: 1.75;
@@ -303,19 +397,77 @@
 			user-select: none;
 		}
 
+		.active-line {
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			height: 1.75em;
+			background: rgba(255, 255, 255, 0.035);
+			pointer-events: none;
+		}
+
 		.char {
 			position: relative;
-			color: var(--untyped);
+			z-index: 1;
+			color: var(--editor-fg);
+			opacity: 0.95;
 			border-radius: 2px;
-			transition: color 60ms ease, background-color 60ms ease;
+			transition: opacity 60ms ease, color 60ms ease, background-color 60ms ease;
 		}
 
 		.char.correct {
-			color: var(--correct);
+			opacity: 1;
+		}
+
+		.char.current {
+			background: rgba(255, 255, 255, 0.12);
+		}
+
+		.char.token-keyword {
+			color: var(--syntax-keyword);
+		}
+
+		.char.token-type {
+			color: var(--syntax-type);
+		}
+
+		.char.token-function {
+			color: var(--syntax-function);
+		}
+
+		.char.token-string {
+			color: var(--syntax-string);
+		}
+
+		.char.token-number {
+			color: var(--syntax-number);
+		}
+
+		.char.token-comment {
+			color: var(--syntax-comment);
+		}
+
+		.char.token-preprocessor {
+			color: var(--syntax-preprocessor);
+		}
+
+		.char.token-constant {
+			color: var(--syntax-constant);
+		}
+
+		.char.token-identifier {
+			color: var(--syntax-identifier);
+		}
+
+		.char.token-operator,
+		.char.token-punctuation {
+			color: var(--editor-fg);
 		}
 
 		.char.incorrect {
 			color: var(--error);
+			opacity: 1;
 			background-color: var(--error-bg);
 			text-decoration: underline;
 			text-decoration-color: var(--error);
@@ -332,13 +484,14 @@
 			content: '→';
 			position: absolute;
 			left: 0.35ch;
-			color: var(--untyped);
+			color: #929292;
 			font-size: 0.78em;
+			opacity: 0.65;
 			pointer-events: none;
 		}
 
 		.char.tab-char.correct::before {
-			color: var(--text-sub);
+			color: #b5b5b5;
 		}
 
 		.char.tab-char.incorrect::before {
@@ -349,12 +502,13 @@
 			display: inline-block;
 			min-width: 1.2ch;
 			text-align: center;
-			color: var(--untyped);
+			color: #929292;
 			font-size: 0.85em;
+			opacity: 0.65;
 		}
 
 		.char.newline-char.correct {
-			color: var(--text-sub);
+			color: #b5b5b5;
 		}
 
 		.char.newline-char.incorrect {
@@ -769,6 +923,11 @@
 			}
 			.code-container {
 				font-size: 0.95rem;
+				padding: 1rem 1.15rem;
+			}
+			.editor-gutter {
+				font-size: 0.95rem;
+				padding: 1rem 0.5rem;
 			}
 			.footer-bar {
 				align-items: flex-start;
@@ -843,7 +1002,17 @@
 			aria-label="C code typing area"
 			aria-describedby="typing-instructions"
 		>
+			<div class="editor-tabbar" aria-hidden="true">
+				<div class="editor-tab">
+					<span class="editor-file-icon">C</span>
+					<span id="editor-filename">first_word.c</span>
+					<span class="editor-tab-close">×</span>
+				</div>
+				<span class="editor-language">C</span>
+			</div>
+			<div class="editor-gutter" id="line-numbers" aria-hidden="true"></div>
 			<div class="code-container" id="code-container">
+				<div class="active-line" id="active-line"></div>
 				<div class="caret blink" id="caret"></div>
 			</div>
 		</section>
@@ -939,10 +1108,14 @@
 		const levelSelect = document.getElementById("level-select");
 		const previousLevelBtn = document.getElementById("previous-level-btn");
 		const nextLevelBtn = document.getElementById("next-level-btn");
+		const editorFilename = document.getElementById("editor-filename");
 		const progressFill = document.getElementById("progress-fill");
 		const typingProgress = document.getElementById("typing-progress");
 		const codeStage = document.getElementById("code-stage");
+		const editorTabbar = document.querySelector(".editor-tabbar");
+		const lineNumbersEl = document.getElementById("line-numbers");
 		const codeContainer = document.getElementById("code-container");
+		const activeLineEl = document.getElementById("active-line");
 		const caretEl = document.getElementById("caret");
 		const statusMsg = document.getElementById("status-msg");
 		const restartBtn = document.getElementById("restart-btn");
@@ -1155,6 +1328,7 @@
 
 			levelTitle.textContent = level.title;
 			levelSubject.textContent = level.subject;
+			editorFilename.textContent = `${level.title}.c`;
 			levelSelect.value = String(index);
 			previousLevelBtn.disabled = index === 0;
 			nextLevelBtn.disabled = index === levelsData.length - 1;
@@ -1172,14 +1346,81 @@
 			codeStage.focus();
 		}
 
+		const C_KEYWORDS = new Set([
+			"break", "case", "continue", "default", "do", "else", "for", "goto",
+			"if", "return", "sizeof", "switch", "while", "const", "enum", "extern",
+			"inline", "register", "restrict", "static", "struct", "typedef", "union",
+			"volatile"
+		]);
+		const C_TYPES = new Set([
+			"_Bool", "bool", "char", "double", "float", "int", "long", "short",
+			"signed", "size_t", "unsigned", "void"
+		]);
+
+		function classifyCToken(token, code, index) {
+			if (token.startsWith("//") || token.startsWith("/*")) return "token-comment";
+			if (token.startsWith('"') || token.startsWith("'")) return "token-string";
+			if (/^[\t ]*#/.test(token)) return "token-preprocessor";
+			if (/^(?:0[xX][0-9a-fA-F]+|\d)/.test(token)) return "token-number";
+			if (/^[A-Za-z_]/.test(token)) {
+				if (C_KEYWORDS.has(token)) return "token-keyword";
+				if (C_TYPES.has(token) || token.startsWith("t_")) return "token-type";
+				if (/^[A-Z][A-Z0-9_]*$/.test(token)) return "token-constant";
+				if (/^\s*\(/.test(code.slice(index + token.length))) return "token-function";
+				return "token-identifier";
+			}
+			return /^[()[\]{}.,;:]$/.test(token) ? "token-punctuation" : "token-operator";
+		}
+
+		function tokenizeCCode(code) {
+			const codePoints = Array.from(code);
+			const classes = new Array(codePoints.length).fill("");
+			const tokenPattern = /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|^[\t ]*#[\t ]*[A-Za-z_]\w*|(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?)[uUlLfF]*|[A-Za-z_]\w*|[^\s]/gmu;
+			let codeUnitIndex = 0;
+			let codePointIndex = 0;
+			let match;
+
+			while ((match = tokenPattern.exec(code)) !== null) {
+				while (codeUnitIndex < match.index) {
+					codeUnitIndex += codePoints[codePointIndex].length;
+					codePointIndex++;
+				}
+
+				const token = match[0];
+				const tokenCharacters = Array.from(token);
+				const tokenClass = classifyCToken(token, code, match.index);
+				for (let i = 0; i < tokenCharacters.length; i++) {
+					classes[codePointIndex + i] = tokenClass;
+				}
+				codeUnitIndex += token.length;
+				codePointIndex += tokenCharacters.length;
+			}
+
+			return classes;
+		}
+
 		function renderCode() {
+			const syntaxClasses = tokenizeCCode(chars.join(""));
+			const lineCount = chars.reduce((count, ch) => count + (ch === "\n" ? 1 : 0), 1);
+			lineNumbersEl.innerHTML = "";
+			for (let line = 1; line <= lineCount; line++) {
+				const lineNumber = document.createElement("span");
+				lineNumber.className = "line-number";
+				lineNumber.textContent = String(line);
+				lineNumbersEl.appendChild(lineNumber);
+			}
+
 			codeContainer.innerHTML = "";
+			codeContainer.appendChild(activeLineEl);
 			codeContainer.appendChild(caretEl);
 			charSpans = [];
 
 			chars.forEach((ch, idx) => {
 				const span = document.createElement("span");
 				span.className = "char";
+				if (syntaxClasses[idx]) {
+					span.classList.add(syntaxClasses[idx]);
+				}
 				span.dataset.index = idx;
 
 				if (ch === "\t") {
@@ -1277,6 +1518,10 @@
 
 		function positionCaret() {
 			charSpans.forEach((span) => span.classList.remove("current"));
+			const previousActiveLine = lineNumbersEl.querySelector(".active");
+			if (previousActiveLine) {
+				previousActiveLine.classList.remove("active");
+			}
 
 			if (chars.length === 0) return;
 
@@ -1294,26 +1539,40 @@
 				top = last.offsetTop;
 			}
 
+			let lineIndex = 0;
+			for (let i = 0; i < cursor; i++) {
+				if (chars[i] === "\n") lineIndex++;
+			}
+			const activeLineNumber = lineNumbersEl.children[lineIndex];
+			if (activeLineNumber) {
+				activeLineNumber.classList.add("active");
+			}
+			activeLineEl.style.transform = `translateY(${top}px)`;
 			caretEl.style.transform = `translate(${left}px, ${top + 2}px)`;
 
 			const stageRect = codeStage.getBoundingClientRect();
-			const stageStyle = getComputedStyle(codeStage);
-			const contentLeft = stageRect.left + codeStage.clientLeft + parseFloat(stageStyle.paddingLeft);
-			const contentRight = stageRect.left + codeStage.clientLeft + codeStage.clientWidth - parseFloat(stageStyle.paddingRight);
-			const caretRect = caretEl.getBoundingClientRect();
+			const editorStyle = getComputedStyle(codeContainer);
+			const editorRect = codeContainer.getBoundingClientRect();
+			const contentLeft = lineNumbersEl.getBoundingClientRect().right + parseFloat(editorStyle.paddingLeft);
+			const contentRight = stageRect.left + codeStage.clientLeft + codeStage.clientWidth - parseFloat(editorStyle.paddingRight);
+			const caretLeft = editorRect.left + left;
+			const caretRight = caretLeft + caretEl.offsetWidth;
 			const edgeGap = 24;
-			if (caretRect.left < contentLeft + edgeGap) {
-				codeStage.scrollLeft = Math.max(0, codeStage.scrollLeft - (contentLeft + edgeGap - caretRect.left));
-			} else if (caretRect.right > contentRight - edgeGap) {
-				codeStage.scrollLeft += caretRect.right - (contentRight - edgeGap);
+			if (caretLeft < contentLeft + edgeGap) {
+				codeStage.scrollLeft = Math.max(0, codeStage.scrollLeft - (contentLeft + edgeGap - caretLeft));
+			} else if (caretRight > contentRight - edgeGap) {
+				codeStage.scrollLeft += caretRight - (contentRight - edgeGap);
 			}
 
-			// Keep active line visible when code exceeds viewport height
-			const lineBottom = top + 40;
-			if (top < codeStage.scrollTop) {
-				codeStage.scrollTop = Math.max(0, top - 16);
-			} else if (lineBottom > codeStage.scrollTop + codeStage.clientHeight - 24) {
-				codeStage.scrollTop = lineBottom - codeStage.clientHeight + 32;
+			const caretTop = editorRect.top + top + 2;
+			const caretBottom = caretTop + caretEl.offsetHeight;
+			const editorTop = Math.max(editorTabbar.getBoundingClientRect().bottom, editorRect.top + parseFloat(editorStyle.paddingTop));
+			const editorBottom = stageRect.top + codeStage.clientTop + codeStage.clientHeight - parseFloat(editorStyle.paddingBottom);
+			const verticalGap = 20;
+			if (caretTop < editorTop + verticalGap) {
+				codeStage.scrollTop = Math.max(0, codeStage.scrollTop - (editorTop + verticalGap - caretTop));
+			} else if (caretBottom > editorBottom - verticalGap) {
+				codeStage.scrollTop += caretBottom - (editorBottom - verticalGap);
 			}
 
 			// Pause blinking briefly while typing
