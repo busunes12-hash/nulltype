@@ -737,10 +737,7 @@
 				<h1 class="level-title" id="level-title">ft_putchar</h1>
 				<span class="level-best" id="level-best"></span>
 				<div class="level-switcher">
-					<select class="subject-select" id="level-group-select" aria-label="Select level"></select>
-					<button type="button" class="btn-icon" id="prev-level-btn" title="Previous subject in level" aria-label="Previous subject in level">‹</button>
-					<select class="subject-select" id="subject-select" aria-label="Select subject"></select>
-					<button type="button" class="btn-icon" id="next-level-btn" title="Next subject in level" aria-label="Next subject in level">›</button>
+					<button type="button" class="btn-ghost" id="random-subject-btn" title="Switch to a random subject in this level">⇄ Random Subject</button>
 				</div>
 			</div>
 			<p class="level-subject" id="level-subject"></p>
@@ -867,10 +864,7 @@
 		const modalBestBadge = document.getElementById("modal-best-badge");
 		const levelBestEl = document.getElementById("level-best");
 		const projectsBtn = document.getElementById("projects-btn");
-		const levelGroupSelect = document.getElementById("level-group-select");
-		const prevLevelBtn = document.getElementById("prev-level-btn");
-		const nextLevelBtn = document.getElementById("next-level-btn");
-		const subjectSelect = document.getElementById("subject-select");
+		const randomSubjectBtn = document.getElementById("random-subject-btn");
 		const projectsOverlay = document.getElementById("projects-overlay");
 		const projectTabsEl = document.getElementById("project-tabs");
 		const projectsListEl = document.getElementById("projects-list");
@@ -940,10 +934,17 @@
 			return isNewBest;
 		}
 
+		function formatTimeInMinutes(seconds) {
+			const totalTenths = Math.max(0, Math.round((seconds || 0) * 10));
+			const mins = Math.floor(totalTenths / 600);
+			const remSec = ((totalTenths % 600) / 10).toFixed(1).padStart(4, "0");
+			return `${mins}m ${remSec}s`;
+		}
+
 		function updateLevelBestDisplay(project) {
 			const record = savedProgress[getProjectKey(project)];
 			if (record) {
-				levelBestEl.innerHTML = `Best: <strong>${record.bestTime.toFixed(1)}s</strong> · ${record.runs} ${record.runs === 1 ? "run" : "runs"}`;
+				levelBestEl.innerHTML = `Best: <strong>${formatTimeInMinutes(record.bestTime)}</strong> · ${record.runs} ${record.runs === 1 ? "run" : "runs"}`;
 			} else {
 				levelBestEl.textContent = "No time saved yet";
 			}
@@ -978,9 +979,9 @@
 					return;
 				}
 				const record = savedProgress[getProjectKey(project)];
-				const row = document.createElement("button");
-				row.type = "button";
+				const row = document.createElement("div");
 				row.className = "project-row" + (idx === currentLevelIndex ? " active" : "");
+				row.style.cursor = "default";
 
 				const left = document.createElement("div");
 				left.className = "project-row-left";
@@ -990,17 +991,13 @@
 				const stats = document.createElement("div");
 				stats.className = "project-row-stats";
 				if (record) {
-					stats.innerHTML = `<span class="project-best-time">${record.bestTime.toFixed(1)}s</span><span>${record.bestWpm} wpm</span><span>${record.runs}x</span>`;
+					stats.innerHTML = `<span class="project-best-time">${formatTimeInMinutes(record.bestTime)}</span><span>${record.bestWpm} wpm</span><span>${record.runs}x</span>`;
 				} else {
 					stats.innerHTML = `<span>—</span>`;
 				}
 
 				row.appendChild(left);
 				row.appendChild(stats);
-				row.addEventListener("click", () => {
-					closeProjectsModal();
-					initLevel(idx);
-				});
 				projectsListEl.appendChild(row);
 			});
 		}
@@ -1028,32 +1025,6 @@
 			return indices;
 		}
 
-		function populateLevelGroupSelect() {
-			levelGroupSelect.innerHTML = "";
-			const seen = new Set();
-			levelsData.forEach((proj) => {
-				const groupName = proj.group || "Subjects";
-				if (seen.has(groupName)) return;
-				seen.add(groupName);
-				const opt = document.createElement("option");
-				opt.value = groupName;
-				opt.textContent = groupName.replace("_", " ");
-				levelGroupSelect.appendChild(opt);
-			});
-		}
-
-		function populateSubjectSelect(groupName) {
-			subjectSelect.innerHTML = "";
-			const indices = getGroupIndices(groupName);
-			indices.forEach((idx, pos) => {
-				const proj = levelsData[idx];
-				const opt = document.createElement("option");
-				opt.value = String(idx);
-				opt.textContent = `${pos + 1}. ${proj.title}`;
-				subjectSelect.appendChild(opt);
-			});
-		}
-
 		function initLevel(index) {
 			currentLevelIndex = index;
 			const level = levelsData[currentLevelIndex];
@@ -1075,15 +1046,10 @@
 			levelIndicator.textContent = `${groupPrefix}${level.level} / ${levelsData.length}`;
 			const currentGroup = level.group || "Subjects";
 			const groupIndices = getGroupIndices(currentGroup);
-			const posInGroup = groupIndices.indexOf(currentLevelIndex);
 
 			levelTitle.textContent = level.title;
 			levelSubject.textContent = level.subject;
-			levelGroupSelect.value = currentGroup;
-			populateSubjectSelect(currentGroup);
-			subjectSelect.value = String(currentLevelIndex);
-			prevLevelBtn.disabled = posInGroup <= 0;
-			nextLevelBtn.disabled = posInGroup === -1 || posInGroup >= groupIndices.length - 1;
+			randomSubjectBtn.disabled = groupIndices.length <= 1;
 			updateLevelBestDisplay(level);
 
 			chars = Array.from(level.code);
@@ -1409,7 +1375,7 @@
 			statTimeLabel.textContent = "Time";
 			statAccLabel.textContent = "Accuracy";
 			modalWpm.textContent = wpm;
-			modalTime.textContent = `${elapsedSec.toFixed(1)}s`;
+			modalTime.textContent = formatTimeInMinutes(elapsedSec);
 			modalAcc.textContent = `${acc}%`;
 			modalRetryBtn.classList.remove("hidden");
 			modalNextBtn.textContent = "Next Level ↵";
@@ -1431,7 +1397,7 @@
 			statTimeLabel.textContent = "Total Time";
 			statAccLabel.textContent = "Avg Accuracy";
 			modalWpm.textContent = avgWpm;
-			modalTime.textContent = `${totalTime.toFixed(1)}s`;
+			modalTime.textContent = formatTimeInMinutes(totalTime);
 			modalAcc.textContent = `${avgAcc}%`;
 			modalRetryBtn.classList.add("hidden");
 			modalNextBtn.textContent = "Play Again ↵";
@@ -1453,15 +1419,6 @@
 
 		// Keyboard Handling
 		document.addEventListener("keydown", (e) => {
-			if (document.activeElement === subjectSelect || document.activeElement === levelGroupSelect) {
-				if (e.key === "Escape") {
-					e.preventDefault();
-					document.activeElement.blur();
-					codeStage.focus();
-				}
-				return;
-			}
-
 			if (isProjectsOpen) {
 				if (e.key === "Escape") {
 					e.preventDefault();
@@ -1567,47 +1524,18 @@
 			positionCaret();
 		});
 
-		levelGroupSelect.addEventListener("change", () => {
-			const groupName = levelGroupSelect.value;
-			levelGroupSelect.blur();
-			const indices = getGroupIndices(groupName);
-			if (indices.length > 0) {
-				initLevel(indices[0]);
-			} else {
-				codeStage.focus();
-			}
-		});
-
-		prevLevelBtn.addEventListener("click", () => {
+		randomSubjectBtn.addEventListener("click", () => {
 			const currentGroup = levelsData[currentLevelIndex].group || "Subjects";
-			const groupIndices = getGroupIndices(currentGroup);
-			const pos = groupIndices.indexOf(currentLevelIndex);
-			if (pos > 0) {
-				initLevel(groupIndices[pos - 1]);
-			}
-		});
-
-		nextLevelBtn.addEventListener("click", () => {
-			const currentGroup = levelsData[currentLevelIndex].group || "Subjects";
-			const groupIndices = getGroupIndices(currentGroup);
-			const pos = groupIndices.indexOf(currentLevelIndex);
-			if (pos !== -1 && pos < groupIndices.length - 1) {
-				initLevel(groupIndices[pos + 1]);
-			}
-		});
-
-		subjectSelect.addEventListener("change", () => {
-			const idx = parseInt(subjectSelect.value, 10);
-			subjectSelect.blur();
-			if (!Number.isNaN(idx) && idx >= 0 && idx < levelsData.length) {
-				initLevel(idx);
-			} else {
+			const candidates = getGroupIndices(currentGroup).filter((idx) => idx !== currentLevelIndex);
+			if (candidates.length === 0) {
 				codeStage.focus();
+				return;
 			}
+			const randomIdx = candidates[Math.floor(Math.random() * candidates.length)];
+			initLevel(randomIdx);
 		});
 
 		// Boot
-		populateLevelGroupSelect();
 		const urlParams = new URLSearchParams(window.location.search);
 		const startIdx = Math.max(0, Math.min(levelsData.length - 1, parseInt(urlParams.get("level") || "0", 10) || 0));
 		initLevel(startIdx);
