@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>42type — C Norminette Typing Practice</title>
+	<style>
+		:root {
+			--bg: #18181b;
+			--surface: #202024;
+			--surface-border: #27272a;
+			--untyped: #52525b;
+			--correct: #e4e4e7;
+			--error: #ef4444;
+			--error-bg: rgba(239, 68, 68, 0.16);
+			--accent: #e2b714;
+			--accent-dim: rgba(226, 183, 20, 0.14);
+			--muted: #71717a;
+			--text-sub: #a1a1aa;
+			--font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+			--font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+		}
+
+		* {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0;
+		}
+
+		html, body {
+			height: 100%;
+			background-color: var(--bg);
+			color: var(--correct);
+			font-family: var(--font-sans);
+			-webkit-font-smoothing: antialiased;
+			-moz-osx-font-smoothing: grayscale;
+			overflow-x: hidden;
+		}
+
+		body {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			min-height: 100vh;
+			padding: 2rem 1.5rem;
+		}
+
+		.app {
+			width: 100%;
+			max-width: 820px;
+			display: flex;
+			flex-direction: column;
+			gap: 1.5rem;
+		}
+
+		/* Top Bar */
+		.topbar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+		}
+
+		.brand {
+			display: flex;
+			align-items: center;
+			gap: 0.6rem;
+			font-family: var(--font-mono);
+			font-size: 1.05rem;
+			font-weight: 600;
+			letter-spacing: -0.02em;
+			color: var(--correct);
+		}
+
+		.brand-badge {
+			color: var(--bg);
+			background: var(--accent);
+			padding: 0.12rem 0.45rem;
+			border-radius: 4px;
+			font-size: 0.85rem;
+			font-weight: 700;
+		}
+
+		.hud {
+			display: flex;
+			align-items: center;
+			gap: 1.5rem;
+			font-family: var(--font-mono);
+			font-size: 0.9rem;
+			color: var(--muted);
+		}
+
+		.hud-item {
+			display: flex;
+			align-items: baseline;
+			gap: 0.4rem;
+		}
+
+		.hud-value {
+			color: var(--accent);
+			font-weight: 600;
+			font-size: 1.05rem;
+			min-width: 2.5ch;
+			text-align: right;
+		}
+
+		/* Level Header */
+		.level-header {
+			display: flex;
+			flex-direction: column;
+			gap: 0.45rem;
+		}
+
+		.level-meta {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			flex-wrap: wrap;
+		}
+
+		.level-pill {
+			font-family: var(--font-mono);
+			font-size: 0.78rem;
+			font-weight: 600;
+			color: var(--accent);
+			background: var(--accent-dim);
+			padding: 0.2rem 0.55rem;
+			border-radius: 999px;
+			letter-spacing: 0.03em;
+			text-transform: uppercase;
+		}
+
+		.level-title {
+			font-family: var(--font-mono);
+			font-size: 1.35rem;
+			font-weight: 700;
+			color: var(--correct);
+			letter-spacing: -0.02em;
+		}
+
+		.level-subject {
+			font-size: 0.92rem;
+			color: var(--text-sub);
+			line-height: 1.45;
+		}
+
+		/* Progress Bar */
+		.progress-track {
+			width: 100%;
+			height: 3px;
+			background: var(--surface-border);
+			border-radius: 999px;
+			overflow: hidden;
+		}
+
+		.progress-fill {
+			height: 100%;
+			width: 0%;
+			background: var(--accent);
+			border-radius: 999px;
+			transition: width 120ms ease-out;
+		}
+
+		/* Code Typing Stage */
+		.code-stage {
+			position: relative;
+			background: var(--surface);
+			border: 1px solid var(--surface-border);
+			border-radius: 12px;
+			padding: 1.75rem 2rem;
+			cursor: text;
+			outline: none;
+			transition: border-color 150ms ease;
+			overflow-x: auto;
+		}
+
+		.code-stage:focus,
+		.code-stage.active {
+			border-color: #3f3f46;
+		}
+
+		.code-container {
+			position: relative;
+			font-family: var(--font-mono);
+			font-size: 1.12rem;
+			line-height: 1.75;
+			white-space: pre;
+			tab-size: 4;
+			-moz-tab-size: 4;
+			user-select: none;
+		}
+
+		.char {
+			position: relative;
+			color: var(--untyped);
+			border-radius: 2px;
+			transition: color 60ms ease, background-color 60ms ease;
+		}
+
+		.char.correct {
+			color: var(--correct);
+		}
+
+		.char.incorrect {
+			color: var(--error);
+			background-color: var(--error-bg);
+			text-decoration: underline;
+			text-decoration-color: var(--error);
+			text-underline-offset: 3px;
+		}
+
+		.char.tab-char {
+			display: inline-block;
+			width: 4ch;
+			position: relative;
+		}
+
+		.char.tab-char::before {
+			content: '→';
+			position: absolute;
+			left: 0.35ch;
+			color: #2e2e34;
+			font-size: 0.78em;
+			pointer-events: none;
+		}
+
+		.char.tab-char.correct::before {
+			color: #3f3f46;
+		}
+
+		.char.tab-char.incorrect::before {
+			color: var(--error);
+		}
+
+		.char.newline-char {
+			display: inline-block;
+			min-width: 1.2ch;
+			text-align: center;
+			color: #3f3f46;
+			font-size: 0.85em;
+		}
+
+		.char.newline-char.correct {
+			color: #52525b;
+		}
+
+		.char.newline-char.incorrect {
+			color: var(--error);
+			background-color: var(--error-bg);
+		}
+
+		/* Smooth Caret */
+		.caret {
+			position: absolute;
+			top: 0;
+			left: 0;
+			width: 2px;
+			height: 1.35em;
+			background-color: var(--accent);
+			border-radius: 2px;
+			pointer-events: none;
+			transition: transform 75ms cubic-bezier(0.22, 1, 0.36, 1), opacity 100ms ease;
+			z-index: 10;
+			box-shadow: 0 0 8px rgba(226, 183, 20, 0.45);
+		}
+
+		.caret.blink {
+			animation: caret-blink 1.05s infinite;
+		}
+
+		@keyframes caret-blink {
+			0%, 49% { opacity: 1; }
+			50%, 100% { opacity: 0.15; }
+		}
+
+		/* Footer Controls & Hints */
+		.footer-bar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			flex-wrap: wrap;
+			gap: 1rem;
+			font-size: 0.82rem;
+			color: var(--muted);
+		}
+
+		.hint-group {
+			display: flex;
+			align-items: center;
+			gap: 1rem;
+			flex-wrap: wrap;
+		}
+
+		.kbd {
+			font-family: var(--font-mono);
+			font-size: 0.75rem;
+			color: var(--text-sub);
+			background: var(--surface);
+			border: 1px solid var(--surface-border);
+			border-radius: 4px;
+			padding: 0.12rem 0.42rem;
+		}
+
+		.status-msg {
+			font-family: var(--font-mono);
+			font-size: 0.8rem;
+			color: var(--error);
+			opacity: 0;
+			transition: opacity 150ms ease;
+		}
+
+		.status-msg.visible {
+			opacity: 1;
+		}
+
+		.btn-ghost {
+			background: transparent;
+			border: 1px solid var(--surface-border);
+			color: var(--text-sub);
+			font-family: var(--font-mono);
+			font-size: 0.8rem;
+			padding: 0.4rem 0.8rem;
+			border-radius: 6px;
+			cursor: pointer;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.45rem;
+			transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+		}
+
+		.btn-ghost:hover {
+			border-color: var(--muted);
+			color: var(--correct);
+			background: var(--surface);
+		}
+
+		/* Modal / Summary Overlay */
+		.overlay {
+			position: fixed;
+			inset: 0;
+			background: rgba(15, 15, 18, 0.82);
+			backdrop-filter: blur(6px);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 1.5rem;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 180ms ease;
+			z-index: 50;
+		}
+
+		.overlay.open {
+			opacity: 1;
+			pointer-events: auto;
+		}
+
+		.modal {
+			width: 100%;
+			max-width: 460px;
+			background: var(--surface);
+			border: 1px solid var(--surface-border);
+			border-radius: 14px;
+			padding: 2rem;
+			display: flex;
+			flex-direction: column;
+			gap: 1.5rem;
+			transform: translateY(8px);
+			transition: transform 180ms ease;
+			box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+		}
+
+		.overlay.open .modal {
+			transform: translateY(0);
+		}
+
+		.modal-header {
+			display: flex;
+			flex-direction: column;
+			gap: 0.35rem;
+		}
+
+		.modal-kicker {
+			font-family: var(--font-mono);
+			font-size: 0.78rem;
+			color: var(--accent);
+			text-transform: uppercase;
+			letter-spacing: 0.06em;
+		}
+
+		.modal-title {
+			font-family: var(--font-mono);
+			font-size: 1.45rem;
+			font-weight: 700;
+			color: var(--correct);
+		}
+
+		.stats-grid {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 0.85rem;
+		}
+
+		.stat-card {
+			background: var(--bg);
+			border: 1px solid var(--surface-border);
+			border-radius: 10px;
+			padding: 0.9rem 0.75rem;
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+
+		.stat-label {
+			font-family: var(--font-mono);
+			font-size: 0.72rem;
+			color: var(--muted);
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
+
+		.stat-val {
+			font-family: var(--font-mono);
+			font-size: 1.45rem;
+			font-weight: 700;
+			color: var(--accent);
+		}
+
+		.modal-actions {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+		}
+
+		.btn-primary {
+			flex: 1;
+			background: var(--accent);
+			color: var(--bg);
+			border: none;
+			border-radius: 8px;
+			padding: 0.75rem 1.25rem;
+			font-family: var(--font-mono);
+			font-size: 0.92rem;
+			font-weight: 700;
+			cursor: pointer;
+			transition: filter 120ms ease, transform 80ms ease;
+		}
+
+		.btn-primary:hover {
+			filter: brightness(1.08);
+		}
+
+		.btn-primary:active {
+			transform: scale(0.985);
+		}
+
+		.hidden {
+			display: none !important;
+		}
+
+		@media (max-width: 600px) {
+			.code-stage {
+				padding: 1.25rem;
+			}
+			.code-container {
+				font-size: 0.95rem;
+			}
+			.stats-grid {
+				grid-template-columns: 1fr;
+			}
+		}
+	</style>
+</head>
+<body>
+	<main class="app">
+		<header class="topbar">
+			<div class="brand">
+				<span class="brand-badge">42</span>
+				<span>type</span>
+			</div>
+			<div class="hud" aria-live="polite">
+				<div class="hud-item">
+					<span>wpm</span>
+					<span class="hud-value" id="hud-wpm">0</span>
+				</div>
+				<div class="hud-item">
+					<span>acc</span>
+					<span class="hud-value" id="hud-acc">100%</span>
+				</div>
+				<div class="hud-item">
+					<span>time</span>
+					<span class="hud-value" id="hud-time">0.0s</span>
+				</div>
+			</div>
+		</header>
+
+		<section class="level-header">
+			<div class="level-meta">
+				<span class="level-pill" id="level-indicator">Level 1 / 4</span>
+				<h1 class="level-title" id="level-title">ft_putchar</h1>
+			</div>
+			<p class="level-subject" id="level-subject"></p>
+		</section>
+
+		<div class="progress-track" aria-hidden="true">
+			<div class="progress-fill" id="progress-fill"></div>
+		</div>
+
+		<section
+			class="code-stage"
+			id="code-stage"
+			tabindex="0"
+			aria-label="C code typing area"
+		>
+			<div class="code-container" id="code-container">
+				<div class="caret blink" id="caret"></div>
+			</div>
+		</section>
+
+		<footer class="footer-bar">
+			<div class="hint-group">
+				<span><span class="kbd">Tab</span> + <span class="kbd">Enter</span> restart</span>
+				<span><span class="kbd">Enter</span> auto-indents</span>
+				<span class="status-msg" id="status-msg">Fix highlighted errors to complete</span>
+			</div>
+			<button type="button" class="btn-ghost" id="restart-btn" title="Restart level (Tab + Enter)">
+				<span>↻ Restart</span>
+			</button>
+		</footer>
+	</main>
+
+	<!-- Level Complete / Final Summary Modal -->
+	<div class="overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+		<div class="modal">
+			<div class="modal-header">
+				<span class="modal-kicker" id="modal-kicker">Level Complete</span>
+				<h2 class="modal-title" id="modal-title">ft_putchar</h2>
+			</div>
+			<div class="stats-grid">
+				<div class="stat-card">
+					<span class="stat-label" id="stat-wpm-label">WPM</span>
+					<span class="stat-val" id="modal-wpm">0</span>
+				</div>
+				<div class="stat-card">
+					<span class="stat-label" id="stat-time-label">Time</span>
+					<span class="stat-val" id="modal-time">0.0s</span>
+				</div>
+				<div class="stat-card">
+					<span class="stat-label" id="stat-acc-label">Accuracy</span>
+					<span class="stat-val" id="modal-acc">100%</span>
+				</div>
+			</div>
+			<div class="modal-actions">
+				<button type="button" class="btn-ghost" id="modal-retry-btn">Retry</button>
+				<button type="button" class="btn-primary" id="modal-next-btn">Next Level ↵</button>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		const levelsData = [
+			{
+				level: 1,
+				title: "ft_putchar",
+				subject: "Write a function that displays the character passed as a parameter using write(2).",
+				code: "#include <unistd.h>\n\nvoid\tft_putchar(char c)\n{\n\twrite(1, &c, 1);\n}"
+			},
+			{
+				level: 2,
+				title: "ft_strlen",
+				subject: "Reproduce the behavior of strlen: count and return the length of a null-terminated string.",
+				code: "int\tft_strlen(char *str)\n{\n\tint\ti;\n\n\ti = 0;\n\twhile (str[i])\n\t\ti++;\n\treturn (i);\n}"
+			},
+			{
+				level: 3,
+				title: "ft_strcmp",
+				subject: "Reproduce the behavior of strcmp: compare two strings lexicographically and return the difference.",
+				code: "int\tft_strcmp(char *s1, char *s2)\n{\n\tint\ti;\n\n\ti = 0;\n\twhile (s1[i] && s1[i] == s2[i])\n\t\ti++;\n\treturn ((unsigned char)s1[i] - (unsigned char)s2[i]);\n}"
+			},
+			{
+				level: 4,
+				title: "ft_atoi",
+				subject: "Convert the initial portion of a string to its int representation, handling whitespace and signs.",
+				code: "int\tft_atoi(char *str)\n{\n\tint\ti;\n\tint\tsign;\n\tint\tres;\n\n\ti = 0;\n\tsign = 1;\n\tres = 0;\n\twhile (str[i] == ' ' || (str[i] >= 9 && str[i] <= 13))\n\t\ti++;\n\twhile (str[i] == '+' || str[i] == '-')\n\t{\n\t\tif (str[i] == '-')\n\t\t\tsign *= -1;\n\t\ti++;\n\t}\n\twhile (str[i] >= '0' && str[i] <= '9')\n\t{\n\t\tres = res * 10 + (str[i] - '0');\n\t\ti++;\n\t}\n\treturn (res * sign);\n}"
+			}
+		];
+
+		// DOM Elements
+		const hudWpm = document.getElementById("hud-wpm");
+		const hudAcc = document.getElementById("hud-acc");
+		const hudTime = document.getElementById("hud-time");
+		const levelIndicator = document.getElementById("level-indicator");
+		const levelTitle = document.getElementById("level-title");
+		const levelSubject = document.getElementById("level-subject");
+		const progressFill = document.getElementById("progress-fill");
+		const codeStage = document.getElementById("code-stage");
+		const codeContainer = document.getElementById("code-container");
+		const caretEl = document.getElementById("caret");
+		const statusMsg = document.getElementById("status-msg");
+		const restartBtn = document.getElementById("restart-btn");
+
+		const modalOverlay = document.getElementById("modal-overlay");
+		const modalKicker = document.getElementById("modal-kicker");
+		const modalTitle = document.getElementById("modal-title");
+		const modalWpm = document.getElementById("modal-wpm");
+		const modalTime = document.getElementById("modal-time");
+		const modalAcc = document.getElementById("modal-acc");
+		const statWpmLabel = document.getElementById("stat-wpm-label");
+		const statTimeLabel = document.getElementById("stat-time-label");
+		const statAccLabel = document.getElementById("stat-acc-label");
+		const modalRetryBtn = document.getElementById("modal-retry-btn");
+		const modalNextBtn = document.getElementById("modal-next-btn");
+
+		// Application State
+		let currentLevelIndex = 0;
+		let chars = [];
+		let charSpans = [];
+		let states = []; // 'untyped' | 'correct' | 'incorrect'
+		let autoIndented = [];
+		let cursor = 0;
+
+		let startTime = null;
+		let timerInterval = null;
+		let blinkTimeout = null;
+		let tabPressedAt = 0;
+
+		let correctKeystrokes = 0;
+		let totalKeystrokes = 0;
+		let isLevelComplete = false;
+		let isSummaryOpen = false;
+		let levelResults = [];
+
+		function initLevel(index) {
+			currentLevelIndex = index;
+			const level = levelsData[currentLevelIndex];
+
+			stopTimer();
+			startTime = null;
+			cursor = 0;
+			correctKeystrokes = 0;
+			totalKeystrokes = 0;
+			isLevelComplete = false;
+			isSummaryOpen = false;
+			tabPressedAt = 0;
+
+			closeModal();
+			statusMsg.classList.remove("visible");
+
+			levelIndicator.textContent = `Level ${level.level} / ${levelsData.length}`;
+			levelTitle.textContent = level.title;
+			levelSubject.textContent = level.subject;
+
+			chars = Array.from(level.code);
+			states = new Array(chars.length).fill("untyped");
+			autoIndented = new Array(chars.length).fill(false);
+
+			renderCode();
+			updateHud(0);
+			updateProgress();
+			positionCaret();
+			codeStage.focus();
+		}
+
+		function renderCode() {
+			codeContainer.innerHTML = "";
+			codeContainer.appendChild(caretEl);
+			charSpans = [];
+
+			chars.forEach((ch, idx) => {
+				const span = document.createElement("span");
+				span.className = "char";
+				span.dataset.index = idx;
+
+				if (ch === "\t") {
+					span.classList.add("tab-char");
+					span.textContent = "\t";
+				} else if (ch === "\n") {
+					span.classList.add("newline-char");
+					span.textContent = "↵";
+				} else {
+					span.textContent = ch;
+				}
+
+				codeContainer.appendChild(span);
+				charSpans.push(span);
+
+				if (ch === "\n") {
+					codeContainer.appendChild(document.createTextNode("\n"));
+				}
+			});
+		}
+
+		function setCharState(index, state) {
+			states[index] = state;
+			const span = charSpans[index];
+			span.classList.remove("correct", "incorrect");
+			if (state === "correct" || state === "incorrect") {
+				span.classList.add(state);
+			}
+		}
+
+		function countErrors() {
+			let errors = 0;
+			for (let i = 0; i < cursor; i++) {
+				if (states[i] === "incorrect") errors++;
+			}
+			return errors;
+		}
+
+		function countCorrectChars() {
+			let correct = 0;
+			for (let i = 0; i < cursor; i++) {
+				if (states[i] === "correct") correct++;
+			}
+			return correct;
+		}
+
+		function startTimer() {
+			if (startTime !== null) return;
+			startTime = performance.now();
+			timerInterval = setInterval(() => {
+				const elapsedSec = (performance.now() - startTime) / 1000;
+				updateHud(elapsedSec);
+			}, 100);
+		}
+
+		function stopTimer() {
+			if (timerInterval !== null) {
+				clearInterval(timerInterval);
+				timerInterval = null;
+			}
+		}
+
+		function calculateWpm(correctCount, elapsedSeconds) {
+			if (elapsedSeconds < 0.25 || correctCount === 0) return 0;
+			const minutes = elapsedSeconds / 60;
+			return Math.round((correctCount / 5) / minutes);
+		}
+
+		function calculateAccuracy() {
+			if (totalKeystrokes === 0) return 100;
+			return Math.round((correctKeystrokes / totalKeystrokes) * 100);
+		}
+
+		function updateHud(elapsedSeconds) {
+			const wpm = calculateWpm(countCorrectChars(), elapsedSeconds);
+			const acc = calculateAccuracy();
+			hudWpm.textContent = wpm;
+			hudAcc.textContent = `${acc}%`;
+			hudTime.textContent = `${elapsedSeconds.toFixed(1)}s`;
+		}
+
+		function updateProgress() {
+			const pct = chars.length > 0 ? (cursor / chars.length) * 100 : 0;
+			progressFill.style.width = `${pct}%`;
+		}
+
+		function positionCaret() {
+			charSpans.forEach((span) => span.classList.remove("current"));
+
+			if (chars.length === 0) return;
+
+			let left = 0;
+			let top = 0;
+
+			if (cursor < charSpans.length) {
+				const target = charSpans[cursor];
+				target.classList.add("current");
+				left = target.offsetLeft;
+				top = target.offsetTop;
+			} else {
+				const last = charSpans[charSpans.length - 1];
+				left = last.offsetLeft + last.offsetWidth;
+				top = last.offsetTop;
+			}
+
+			caretEl.style.transform = `translate(${left}px, ${top + 2}px)`;
+
+			// Pause blinking briefly while typing
+			caretEl.classList.remove("blink");
+			clearTimeout(blinkTimeout);
+			blinkTimeout = setTimeout(() => {
+				caretEl.classList.add("blink");
+			}, 450);
+		}
+
+		function handleTypingKey(key) {
+			if (cursor >= chars.length) return;
+
+			if (startTime === null) {
+				startTimer();
+			}
+
+			const expected = chars[cursor];
+			totalKeystrokes++;
+
+			if (expected === "\n") {
+				if (key === "Enter") {
+					correctKeystrokes++;
+					setCharState(cursor, "correct");
+					autoIndented[cursor] = false;
+					cursor++;
+
+					// Smart Auto-Indentation: mark leading tabs/spaces on next line as correct
+					while (cursor < chars.length && (chars[cursor] === "\t" || chars[cursor] === " ")) {
+						setCharState(cursor, "correct");
+						autoIndented[cursor] = true;
+						cursor++;
+					}
+				} else {
+					setCharState(cursor, "incorrect");
+					autoIndented[cursor] = false;
+					cursor++;
+				}
+			} else if (expected === "\t") {
+				if (key === "Tab") {
+					correctKeystrokes++;
+					setCharState(cursor, "correct");
+				} else {
+					setCharState(cursor, "incorrect");
+				}
+				autoIndented[cursor] = false;
+				cursor++;
+			} else {
+				if (key === expected) {
+					correctKeystrokes++;
+					setCharState(cursor, "correct");
+				} else {
+					setCharState(cursor, "incorrect");
+				}
+				autoIndented[cursor] = false;
+				cursor++;
+			}
+
+			checkCompletionOrStatus();
+		}
+
+		function handleBackspace() {
+			if (cursor <= 0) return;
+
+			if (autoIndented[cursor - 1]) {
+				// Jump back across auto-indented whitespace to the preceding \n
+				while (cursor > 0 && autoIndented[cursor - 1]) {
+					cursor--;
+					autoIndented[cursor] = false;
+					setCharState(cursor, "untyped");
+				}
+				if (cursor > 0 && chars[cursor - 1] === "\n") {
+					cursor--;
+					setCharState(cursor, "untyped");
+				}
+			} else {
+				cursor--;
+				autoIndented[cursor] = false;
+				setCharState(cursor, "untyped");
+			}
+
+			checkCompletionOrStatus();
+		}
+
+		function checkCompletionOrStatus() {
+			const errors = countErrors();
+			updateProgress();
+			positionCaret();
+
+			if (cursor === chars.length) {
+				if (errors === 0) {
+					statusMsg.classList.remove("visible");
+					completeLevel();
+				} else {
+					statusMsg.classList.add("visible");
+				}
+			} else {
+				statusMsg.classList.remove("visible");
+			}
+		}
+
+		function completeLevel() {
+			isLevelComplete = true;
+			stopTimer();
+
+			const elapsedSec = startTime !== null ? (performance.now() - startTime) / 1000 : 0;
+			const wpm = calculateWpm(countCorrectChars(), elapsedSec);
+			const acc = calculateAccuracy();
+
+			updateHud(elapsedSec);
+
+			levelResults[currentLevelIndex] = {
+				level: levelsData[currentLevelIndex].level,
+				title: levelsData[currentLevelIndex].title,
+				wpm,
+				time: elapsedSec,
+				acc
+			};
+
+			if (currentLevelIndex === levelsData.length - 1) {
+				showSummaryModal();
+			} else {
+				showLevelModal(wpm, elapsedSec, acc);
+			}
+		}
+
+		function showLevelModal(wpm, elapsedSec, acc) {
+			isSummaryOpen = false;
+			modalKicker.textContent = `Level ${levelsData[currentLevelIndex].level} / ${levelsData.length} Complete`;
+			modalTitle.textContent = levelsData[currentLevelIndex].title;
+			statWpmLabel.textContent = "WPM";
+			statTimeLabel.textContent = "Time";
+			statAccLabel.textContent = "Accuracy";
+			modalWpm.textContent = wpm;
+			modalTime.textContent = `${elapsedSec.toFixed(1)}s`;
+			modalAcc.textContent = `${acc}%`;
+			modalRetryBtn.classList.remove("hidden");
+			modalNextBtn.textContent = "Next Level ↵";
+			modalOverlay.classList.add("open");
+		}
+
+		function showSummaryModal() {
+			isSummaryOpen = true;
+			const count = levelResults.length;
+			const totalTime = levelResults.reduce((sum, r) => sum + r.time, 0);
+			const avgWpm = Math.round(levelResults.reduce((sum, r) => sum + r.wpm, 0) / count);
+			const avgAcc = Math.round(levelResults.reduce((sum, r) => sum + r.acc, 0) / count);
+
+			modalKicker.textContent = "All Levels Complete";
+			modalTitle.textContent = "42 Piscine Summary";
+			statWpmLabel.textContent = "Avg WPM";
+			statTimeLabel.textContent = "Total Time";
+			statAccLabel.textContent = "Avg Accuracy";
+			modalWpm.textContent = avgWpm;
+			modalTime.textContent = `${totalTime.toFixed(1)}s`;
+			modalAcc.textContent = `${avgAcc}%`;
+			modalRetryBtn.classList.add("hidden");
+			modalNextBtn.textContent = "Play Again ↵";
+			modalOverlay.classList.add("open");
+		}
+
+		function closeModal() {
+			modalOverlay.classList.remove("open");
+		}
+
+		function advanceOrRestart() {
+			if (isSummaryOpen) {
+				levelResults = [];
+				initLevel(0);
+			} else if (currentLevelIndex < levelsData.length - 1) {
+				initLevel(currentLevelIndex + 1);
+			}
+		}
+
+		// Keyboard Handling
+		document.addEventListener("keydown", (e) => {
+			// Modal open: Enter advances to next level or restarts
+			if (isLevelComplete) {
+				if (e.key === "Enter") {
+					e.preventDefault();
+					advanceOrRestart();
+				}
+				return;
+			}
+
+			// Prevent Tab from moving browser focus
+			if (e.key === "Tab") {
+				e.preventDefault();
+				tabPressedAt = performance.now();
+				if (cursor < chars.length && chars[cursor] === "\t") {
+					handleTypingKey("Tab");
+				}
+				return;
+			}
+
+			// Tab + Enter shortcut to restart current level
+			if (e.key === "Enter" && performance.now() - tabPressedAt < 750) {
+				e.preventDefault();
+				initLevel(currentLevelIndex);
+				return;
+			}
+
+			// Ignore modifier shortcuts (Ctrl+C, Ctrl+R, etc.)
+			if (e.ctrlKey || e.metaKey || e.altKey) {
+				return;
+			}
+
+			if (e.key === "Backspace") {
+				e.preventDefault();
+				handleBackspace();
+				return;
+			}
+
+			if (e.key === "Enter") {
+				e.preventDefault();
+				handleTypingKey("Enter");
+				return;
+			}
+
+			// Single printable characters
+			if (e.key.length === 1) {
+				e.preventDefault();
+				handleTypingKey(e.key);
+			}
+		});
+
+		codeStage.addEventListener("click", () => {
+			codeStage.focus();
+		});
+
+		restartBtn.addEventListener("click", () => {
+			initLevel(currentLevelIndex);
+		});
+
+		modalRetryBtn.addEventListener("click", () => {
+			initLevel(currentLevelIndex);
+		});
+
+		modalNextBtn.addEventListener("click", () => {
+			advanceOrRestart();
+		});
+
+		window.addEventListener("resize", () => {
+			positionCaret();
+		});
+
+		// Boot
+		initLevel(0);
+	</script>
+</body>
+</html>
