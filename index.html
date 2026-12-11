@@ -1052,6 +1052,7 @@
 			</div>
 			<div class="footer-tools">
 				<div class="footer-actions">
+					<button type="button" class="btn-ghost" id="free-type-btn" title="Practice your own code">⌨ Free type</button>
 					<button type="button" class="btn-ghost" id="projects-btn" title="View all projects & saved times">
 						<span>☰ Projects</span>
 					</button>
@@ -1105,6 +1106,22 @@
 			<div class="modal-actions">
 				<button type="button" class="btn-ghost" id="clear-progress-btn">Clear Times</button>
 				<button type="button" class="btn-primary" id="projects-close-btn">Close</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="overlay" id="free-type-overlay" role="dialog" aria-modal="true" aria-labelledby="free-type-title" hidden>
+		<div class="modal">
+			<div class="modal-header">
+				<span class="modal-kicker">Custom practice</span>
+				<h2 class="modal-title" id="free-type-title">Type your own code</h2>
+				<p class="level-subject">Paste or write a snippet. Your WPM, accuracy, and time will appear when you finish.</p>
+			</div>
+			<label class="visually-hidden" for="free-type-code">Code to practice</label>
+			<textarea id="free-type-code" class="textarea textarea-code" style="min-height:220px;max-height:45vh" spellcheck="false" placeholder="Paste your code here..."></textarea>
+			<div class="modal-actions">
+				<button type="button" class="btn-ghost" id="free-type-cancel">Cancel</button>
+				<button type="button" class="btn-primary" id="free-type-start">Start typing</button>
 			</div>
 		</div>
 	</div>
@@ -1185,6 +1202,11 @@
 		const projectsListEl = document.getElementById("projects-list");
 		const clearProgressBtn = document.getElementById("clear-progress-btn");
 		const projectsCloseBtn = document.getElementById("projects-close-btn");
+		const freeTypeBtn = document.getElementById("free-type-btn");
+		const freeTypeOverlay = document.getElementById("free-type-overlay");
+		const freeTypeCode = document.getElementById("free-type-code");
+		const freeTypeStartBtn = document.getElementById("free-type-start");
+		const freeTypeCancelBtn = document.getElementById("free-type-cancel");
 
 		const STORAGE_KEY = "42type_progress_v1";
 
@@ -1209,6 +1231,9 @@
 		let isLevelComplete = false;
 		let isSummaryOpen = false;
 		let isProjectsOpen = false;
+		let isFreeType = false;
+		let freeTypeProject = null;
+		let freeTypeDialogFromRun = false;
 		let activeGroupFilter = "All";
 		let levelResults = [];
 		let modalReturnFocus = null;
@@ -1390,7 +1415,14 @@
 			});
 		}
 
-		function initLevel(index, focusInput = true) {
+		function initLevel(index, focusInput = true, keepFreeProject = false) {
+			if (freeTypeProject && !keepFreeProject) {
+				const freeIndex = levelsData.indexOf(freeTypeProject);
+				if (freeIndex >= 0) levelsData.splice(freeIndex, 1);
+				freeTypeProject = null;
+			}
+			isFreeType = false;
+			levelSelect.disabled = false;
 			currentLevelIndex = index;
 			const level = levelsData[currentLevelIndex];
 
@@ -1833,6 +1865,10 @@
 			updateHud(elapsedSec);
 
 			const project = levelsData[currentLevelIndex];
+			if (isFreeType) {
+				showLevelModal(wpm, elapsedSec, acc, false);
+				return;
+			}
 			const isNewBest = recordProjectRun(project, elapsedSec, wpm, acc);
 			updateLevelBestDisplay(project);
 
@@ -1853,8 +1889,8 @@
 
 		function showLevelModal(wpm, elapsedSec, acc, isNewBest) {
 			isSummaryOpen = false;
-			modalKicker.textContent = `Level ${levelsData[currentLevelIndex].level} / ${levelsData.length} Complete`;
-			modalTitle.textContent = levelsData[currentLevelIndex].title;
+			modalKicker.textContent = isFreeType ? "Free typing complete" : `Level ${levelsData[currentLevelIndex].level} / ${levelsData.length} Complete`;
+			modalTitle.textContent = isFreeType ? "Your code performance" : levelsData[currentLevelIndex].title;
 			modalBestBadge.classList.toggle("hidden", !isNewBest);
 			statWpmLabel.textContent = "WPM";
 			statTimeLabel.textContent = "Time";
@@ -1863,7 +1899,7 @@
 			modalTime.textContent = formatTimeInMinutes(elapsedSec);
 			modalAcc.textContent = `${acc}%`;
 			modalRetryBtn.classList.remove("hidden");
-			modalNextBtn.textContent = currentLevelIndex < levelsData.length - 1 ? "Next Level ↵" : "Choose a level";
+			modalNextBtn.textContent = isFreeType ? "Type more code ↵" : currentLevelIndex < levelsData.length - 1 ? "Next Level ↵" : "Choose a level";
 			modalReturnFocus = document.activeElement;
 			modalOverlay.hidden = false;
 			modalOverlay.classList.add("open");
@@ -1906,6 +1942,12 @@
 		}
 
 		function advanceOrRestart() {
+			if (isFreeType) {
+				isLevelComplete = false;
+				closeModal();
+				openFreeTypeDialog();
+				return;
+			}
 			if (isSummaryOpen) {
 				levelResults = [];
 				initLevel(0);
@@ -1983,6 +2025,9 @@
 
 		// Keyboard Handling
 		document.addEventListener("keydown", (e) => {
+			if (!freeTypeOverlay.hidden && handleDialogKeydown(e, freeTypeOverlay, closeFreeTypeDialog)) {
+				return;
+			}
 			if (!modalOverlay.hidden && handleDialogKeydown(e, modalOverlay, closeModal)) {
 				return;
 			}
@@ -2079,7 +2124,13 @@
 		});
 
 		restartBtn.addEventListener("click", () => {
-			initLevel(currentLevelIndex);
+			if (isFreeType && freeTypeProject) {
+				initLevel(currentLevelIndex, true, true);
+				isFreeType = true;
+				levelIndicator.textContent = "Free type";
+			} else {
+				initLevel(currentLevelIndex);
+			}
 		});
 
 		previousLevelBtn.addEventListener("click", () => {
@@ -2102,7 +2153,13 @@
 		});
 
 		modalRetryBtn.addEventListener("click", () => {
-			initLevel(currentLevelIndex);
+			if (isFreeType && freeTypeProject) {
+				initLevel(currentLevelIndex, true, true);
+				isFreeType = true;
+				levelIndicator.textContent = "Free type";
+			} else {
+				initLevel(currentLevelIndex);
+			}
 		});
 
 		modalNextBtn.addEventListener("click", () => {
@@ -2111,6 +2168,59 @@
 
 		projectsBtn.addEventListener("click", () => {
 			openProjectsModal();
+		});
+
+		function openFreeTypeDialog() {
+			freeTypeDialogFromRun = isFreeType;
+			freeTypeOverlay.hidden = false;
+			freeTypeOverlay.classList.add("open");
+			freeTypeCode.focus();
+		}
+
+		function closeFreeTypeDialog() {
+			freeTypeOverlay.classList.remove("open");
+			freeTypeOverlay.hidden = true;
+			if (freeTypeDialogFromRun) {
+				initLevel(0);
+			} else {
+				freeTypeBtn.focus();
+			}
+			freeTypeDialogFromRun = false;
+		}
+
+		freeTypeBtn.addEventListener("click", openFreeTypeDialog);
+		freeTypeCancelBtn.addEventListener("click", closeFreeTypeDialog);
+		freeTypeOverlay.addEventListener("click", (event) => {
+			if (event.target === freeTypeOverlay) closeFreeTypeDialog();
+		});
+		freeTypeStartBtn.addEventListener("click", () => {
+			const code = freeTypeCode.value.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+			if (!code.trim()) {
+				freeTypeCode.focus();
+				return;
+			}
+			if (freeTypeProject) {
+				const oldFreeIndex = levelsData.indexOf(freeTypeProject);
+				if (oldFreeIndex >= 0) levelsData.splice(oldFreeIndex, 1);
+				freeTypeProject = null;
+			}
+			freeTypeProject = {
+				level: levelsData.length + 1,
+				group: "Free type",
+				title: "your_code",
+				subject: "Type the code you entered to see your performance.",
+				code
+			};
+			levelsData.push(freeTypeProject);
+			freeTypeOverlay.classList.remove("open");
+			freeTypeOverlay.hidden = true;
+			initLevel(levelsData.length - 1, true, true);
+			isFreeType = true;
+			levelIndicator.textContent = "Free type";
+			levelSelect.disabled = true;
+			previousLevelBtn.disabled = true;
+			nextLevelBtn.disabled = true;
+			randomSubjectBtn.disabled = true;
 		});
 
 		projectsCloseBtn.addEventListener("click", () => {
