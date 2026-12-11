@@ -1115,7 +1115,7 @@
 			<div class="modal-header">
 				<span class="modal-kicker">Custom practice</span>
 				<h2 class="modal-title" id="free-type-title">Type your own code</h2>
-				<p class="level-subject">Paste or write a snippet. Your WPM, accuracy, and time will appear when you finish.</p>
+				<p class="level-subject">Paste or write your own snippet, or leave this blank to practice with a sample. Your WPM, accuracy, and time will appear when you finish.</p>
 			</div>
 			<label class="visually-hidden" for="free-type-code">Code to practice</label>
 			<textarea id="free-type-code" class="textarea textarea-code" style="min-height:220px;max-height:45vh" spellcheck="false" placeholder="Paste your code here..."></textarea>
@@ -2194,11 +2194,8 @@
 			if (event.target === freeTypeOverlay) closeFreeTypeDialog();
 		});
 		freeTypeStartBtn.addEventListener("click", () => {
-			const code = freeTypeCode.value.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
-			if (!code.trim()) {
-				freeTypeCode.focus();
-				return;
-			}
+			const enteredCode = freeTypeCode.value.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+			const code = enteredCode.trim() ? enteredCode : "int\tmain(void)\n{\n\treturn (0);\n}";
 			if (freeTypeProject) {
 				const oldFreeIndex = levelsData.indexOf(freeTypeProject);
 				if (oldFreeIndex >= 0) levelsData.splice(oldFreeIndex, 1);
@@ -2207,8 +2204,8 @@
 			freeTypeProject = {
 				level: levelsData.length + 1,
 				group: "Free type",
-				title: "your_code",
-				subject: "Type the code you entered to see your performance.",
+				title: enteredCode.trim() ? "your_code" : "sample_code",
+				subject: enteredCode.trim() ? "Type the code you entered to see your performance." : "Type this sample snippet to see your performance.",
 				code
 			};
 			levelsData.push(freeTypeProject);
