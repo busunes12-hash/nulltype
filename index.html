@@ -1090,6 +1090,7 @@
 			</div>
 			<div class="modal-actions">
 				<button type="button" class="btn-ghost" id="modal-retry-btn">Retry</button>
+				<button type="button" class="btn-ghost hidden" id="modal-review-btn">Review code</button>
 				<button type="button" class="btn-primary" id="modal-next-btn">Next Level ↵</button>
 			</div>
 		</div>
@@ -1176,6 +1177,7 @@
 		const statTimeLabel = document.getElementById("stat-time-label");
 		const statAccLabel = document.getElementById("stat-acc-label");
 		const modalRetryBtn = document.getElementById("modal-retry-btn");
+		const modalReviewBtn = document.getElementById("modal-review-btn");
 		const modalNextBtn = document.getElementById("modal-next-btn");
 		const modalBestBadge = document.getElementById("modal-best-badge");
 		const levelBestEl = document.getElementById("level-best");
@@ -1216,6 +1218,7 @@
 		let isProjectsOpen = false;
 		let isFreeType = false;
 		let freeTypeProject = null;
+		let freeTypeResults = null;
 		let activeGroupFilter = "All";
 		let levelResults = [];
 		let modalReturnFocus = null;
@@ -1885,7 +1888,7 @@
 
 			const project = levelsData[currentLevelIndex];
 			if (isFreeType) {
-				modalAcc.textContent = "—";
+				freeTypeResults = { wpm, time: elapsedSec, acc };
 				showLevelModal(wpm, elapsedSec, acc, false);
 				return;
 			}
@@ -1917,8 +1920,9 @@
 			statAccLabel.textContent = "Accuracy";
 			modalWpm.textContent = wpm;
 			modalTime.textContent = formatTimeInMinutes(elapsedSec);
-			modalAcc.textContent = `${acc}%`;
+			modalAcc.textContent = isFreeType ? "—" : `${acc}%`;
 			modalRetryBtn.classList.remove("hidden");
+			modalReviewBtn.classList.toggle("hidden", !isFreeType);
 			modalNextBtn.textContent = isFreeType ? "Type more code ↵" : currentLevelIndex < levelsData.length - 1 ? "Next Level ↵" : "Choose a level";
 			modalReturnFocus = document.activeElement;
 			modalOverlay.hidden = false;
@@ -1928,6 +1932,7 @@
 
 		function showSummaryModal() {
 			isSummaryOpen = true;
+			modalReviewBtn.classList.add("hidden");
 			const completed = levelResults.filter(Boolean);
 			const count = completed.length || 1;
 			const totalTime = completed.reduce((sum, r) => sum + r.time, 0);
@@ -2191,6 +2196,7 @@
 		});
 
 		function startFreeType() {
+			freeTypeResults = null;
 			if (freeTypeProject) {
 				const oldFreeIndex = levelsData.indexOf(freeTypeProject);
 				if (oldFreeIndex >= 0) levelsData.splice(oldFreeIndex, 1);
@@ -2212,6 +2218,7 @@
 			editorFilename.textContent = "free_type.c";
 			typingHintIntro.textContent = "Type anything you want";
 			freeTypeBtn.textContent = "← Levels";
+			finishFreeTypeBtn.textContent = "Finish run";
 			finishFreeTypeBtn.classList.remove("hidden");
 			typingInput.setAttribute("aria-label", "Type any code you want");
 			levelSelect.disabled = true;
@@ -2227,8 +2234,20 @@
 			else startFreeType();
 		});
 
+		modalReviewBtn.addEventListener("click", () => {
+			if (!isFreeType) return;
+			closeModal();
+			finishFreeTypeBtn.textContent = "View results";
+			typingInput.focus();
+		});
+
 		finishFreeTypeBtn.addEventListener("click", () => {
-			if (isFreeType && !isLevelComplete) completeLevel();
+			if (!isFreeType) return;
+			if (isLevelComplete && freeTypeResults) {
+				showLevelModal(freeTypeResults.wpm, freeTypeResults.time, freeTypeResults.acc, false);
+			} else {
+				completeLevel();
+			}
 		});
 
 		projectsCloseBtn.addEventListener("click", () => {
