@@ -1044,7 +1044,7 @@
 
 		<footer class="footer-bar">
 			<div class="hint-group" id="typing-instructions">
-				<span class="hint-intro">Type the highlighted code</span>
+				<span class="hint-intro" id="typing-hint-intro">Type the highlighted code</span>
 				<span><span class="kbd">Enter</span> auto-indents</span>
 				<button type="button" class="btn-ghost touch-tab-button" id="touch-tab-btn" aria-label="Type a tab character">Tab</button>
 				<span><span class="kbd">Tab</span> then <span class="kbd">Enter</span> restarts</span>
@@ -1053,6 +1053,7 @@
 			<div class="footer-tools">
 				<div class="footer-actions">
 					<button type="button" class="btn-ghost" id="free-type-btn" title="Practice your own code">⌨ Free type</button>
+					<button type="button" class="btn-ghost hidden" id="finish-free-type-btn">Finish run</button>
 					<button type="button" class="btn-ghost" id="projects-btn" title="View all projects & saved times">
 						<span>☰ Projects</span>
 					</button>
@@ -1106,22 +1107,6 @@
 			<div class="modal-actions">
 				<button type="button" class="btn-ghost" id="clear-progress-btn">Clear Times</button>
 				<button type="button" class="btn-primary" id="projects-close-btn">Close</button>
-			</div>
-		</div>
-	</div>
-
-	<div class="overlay" id="free-type-overlay" role="dialog" aria-modal="true" aria-labelledby="free-type-title" hidden>
-		<div class="modal">
-			<div class="modal-header">
-				<span class="modal-kicker">Custom practice</span>
-				<h2 class="modal-title" id="free-type-title">Type your own code</h2>
-				<p class="level-subject">Paste or write your own snippet, or leave this blank to practice with a sample. Your WPM, accuracy, and time will appear when you finish.</p>
-			</div>
-			<label class="visually-hidden" for="free-type-code">Code to practice</label>
-			<textarea id="free-type-code" class="textarea textarea-code" style="min-height:220px;max-height:45vh" spellcheck="false" placeholder="Paste your code here..."></textarea>
-			<div class="modal-actions">
-				<button type="button" class="btn-ghost" id="free-type-cancel">Cancel</button>
-				<button type="button" class="btn-primary" id="free-type-start">Start typing</button>
 			</div>
 		</div>
 	</div>
@@ -1203,10 +1188,8 @@
 		const clearProgressBtn = document.getElementById("clear-progress-btn");
 		const projectsCloseBtn = document.getElementById("projects-close-btn");
 		const freeTypeBtn = document.getElementById("free-type-btn");
-		const freeTypeOverlay = document.getElementById("free-type-overlay");
-		const freeTypeCode = document.getElementById("free-type-code");
-		const freeTypeStartBtn = document.getElementById("free-type-start");
-		const freeTypeCancelBtn = document.getElementById("free-type-cancel");
+		const finishFreeTypeBtn = document.getElementById("finish-free-type-btn");
+		const typingHintIntro = document.getElementById("typing-hint-intro");
 
 		const STORAGE_KEY = "42type_progress_v1";
 
@@ -1233,7 +1216,6 @@
 		let isProjectsOpen = false;
 		let isFreeType = false;
 		let freeTypeProject = null;
-		let freeTypeDialogFromRun = false;
 		let activeGroupFilter = "All";
 		let levelResults = [];
 		let modalReturnFocus = null;
@@ -1423,6 +1405,10 @@
 			}
 			isFreeType = false;
 			levelSelect.disabled = false;
+			finishFreeTypeBtn.classList.add("hidden");
+			freeTypeBtn.textContent = "⌨ Free type";
+			typingHintIntro.textContent = "Type the highlighted code";
+			typingInput.setAttribute("aria-label", "Type the highlighted C code");
 			currentLevelIndex = index;
 			const level = levelsData[currentLevelIndex];
 
@@ -1631,7 +1617,7 @@
 			const wpm = calculateWpm(countCorrectChars(), elapsedSeconds);
 			const acc = calculateAccuracy();
 			hudWpm.textContent = wpm;
-			hudAcc.textContent = `${acc}%`;
+			hudAcc.textContent = isFreeType ? "—" : `${acc}%`;
 			hudTime.textContent = `${elapsedSeconds.toFixed(1)}s`;
 		}
 
@@ -1651,12 +1637,14 @@
 				previousActiveLine.classList.remove("active");
 			}
 
-			if (chars.length === 0) return;
-
 			let left = 0;
 			let top = 0;
 
-			if (cursor < charSpans.length) {
+			if (charSpans.length === 0) {
+				const editorStyle = getComputedStyle(codeContainer);
+				left = parseFloat(editorStyle.paddingLeft);
+				top = parseFloat(editorStyle.paddingTop);
+			} else if (cursor < charSpans.length) {
 				const target = charSpans[cursor];
 				target.classList.add("current");
 				currentCharSpan = target;
@@ -1710,6 +1698,23 @@
 		}
 
 		function handleTypingKey(key) {
+			if (isFreeType) {
+				if (startTime === null) startTimer();
+				const character = key === "Enter" ? "\n" : key === "Tab" ? "\t" : key;
+				chars.push(character);
+				states.push("correct");
+				autoIndented.push(false);
+				cursor = chars.length;
+				maxCursor = cursor;
+				totalKeystrokes++;
+				correctKeystrokes++;
+				renderCode();
+				updateHud((performance.now() - startTime) / 1000);
+				updateProgress();
+				positionCaret();
+				statusMsg.classList.remove("visible");
+				return;
+			}
 			if (cursor >= chars.length) return;
 
 			if (startTime === null) {
@@ -1766,6 +1771,20 @@
 		}
 
 		function handleBackspace() {
+			if (isFreeType) {
+				if (chars.length === 0) return;
+				chars.pop();
+				states.pop();
+				autoIndented.pop();
+				cursor = chars.length;
+				maxCursor = cursor;
+				totalKeystrokes++;
+				renderCode();
+				updateHud(startTime === null ? 0 : (performance.now() - startTime) / 1000);
+				updateProgress();
+				positionCaret();
+				return;
+			}
 			if (cursor <= 0) return;
 
 			if (cursor === maxCursor && autoIndented[cursor - 1]) {
@@ -1866,6 +1885,7 @@
 
 			const project = levelsData[currentLevelIndex];
 			if (isFreeType) {
+				modalAcc.textContent = "—";
 				showLevelModal(wpm, elapsedSec, acc, false);
 				return;
 			}
@@ -1943,9 +1963,8 @@
 
 		function advanceOrRestart() {
 			if (isFreeType) {
-				isLevelComplete = false;
 				closeModal();
-				openFreeTypeDialog();
+				startFreeType();
 				return;
 			}
 			if (isSummaryOpen) {
@@ -1993,12 +2012,20 @@
 		}
 
 		function handleTabKey() {
+			if (isFreeType) {
+				handleTypingKey("Tab");
+				return;
+			}
 			const tabIsExpected = cursor < chars.length && chars[cursor] === "\t";
 			tabPressedAt = tabIsExpected ? 0 : performance.now();
 			if (tabIsExpected) handleTypingKey("Tab");
 		}
 
 		function handleEnterKey() {
+			if (isFreeType) {
+				handleTypingKey("Enter");
+				return;
+			}
 			if (tabPressedAt !== 0 && performance.now() - tabPressedAt < 750) {
 				tabPressedAt = 0;
 				initLevel(currentLevelIndex);
@@ -2025,9 +2052,6 @@
 
 		// Keyboard Handling
 		document.addEventListener("keydown", (e) => {
-			if (!freeTypeOverlay.hidden && handleDialogKeydown(e, freeTypeOverlay, closeFreeTypeDialog)) {
-				return;
-			}
 			if (!modalOverlay.hidden && handleDialogKeydown(e, modalOverlay, closeModal)) {
 				return;
 			}
@@ -2125,9 +2149,7 @@
 
 		restartBtn.addEventListener("click", () => {
 			if (isFreeType && freeTypeProject) {
-				initLevel(currentLevelIndex, true, true);
-				isFreeType = true;
-				levelIndicator.textContent = "Free type";
+				startFreeType();
 			} else {
 				initLevel(currentLevelIndex);
 			}
@@ -2154,9 +2176,7 @@
 
 		modalRetryBtn.addEventListener("click", () => {
 			if (isFreeType && freeTypeProject) {
-				initLevel(currentLevelIndex, true, true);
-				isFreeType = true;
-				levelIndicator.textContent = "Free type";
+				startFreeType();
 			} else {
 				initLevel(currentLevelIndex);
 			}
@@ -2170,32 +2190,7 @@
 			openProjectsModal();
 		});
 
-		function openFreeTypeDialog() {
-			freeTypeDialogFromRun = isFreeType;
-			freeTypeOverlay.hidden = false;
-			freeTypeOverlay.classList.add("open");
-			freeTypeCode.focus();
-		}
-
-		function closeFreeTypeDialog() {
-			freeTypeOverlay.classList.remove("open");
-			freeTypeOverlay.hidden = true;
-			if (freeTypeDialogFromRun) {
-				initLevel(0);
-			} else {
-				freeTypeBtn.focus();
-			}
-			freeTypeDialogFromRun = false;
-		}
-
-		freeTypeBtn.addEventListener("click", openFreeTypeDialog);
-		freeTypeCancelBtn.addEventListener("click", closeFreeTypeDialog);
-		freeTypeOverlay.addEventListener("click", (event) => {
-			if (event.target === freeTypeOverlay) closeFreeTypeDialog();
-		});
-		freeTypeStartBtn.addEventListener("click", () => {
-			const enteredCode = freeTypeCode.value.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
-			const code = enteredCode.trim() ? enteredCode : "int\tmain(void)\n{\n\treturn (0);\n}";
+		function startFreeType() {
 			if (freeTypeProject) {
 				const oldFreeIndex = levelsData.indexOf(freeTypeProject);
 				if (oldFreeIndex >= 0) levelsData.splice(oldFreeIndex, 1);
@@ -2204,20 +2199,36 @@
 			freeTypeProject = {
 				level: levelsData.length + 1,
 				group: "Free type",
-				title: enteredCode.trim() ? "your_code" : "sample_code",
-				subject: enteredCode.trim() ? "Type the code you entered to see your performance." : "Type this sample snippet to see your performance.",
-				code
+				title: "free_type",
+				subject: "Type anything you want. Finish the run to see your WPM and time.",
+				code: ""
 			};
 			levelsData.push(freeTypeProject);
-			freeTypeOverlay.classList.remove("open");
-			freeTypeOverlay.hidden = true;
 			initLevel(levelsData.length - 1, true, true);
 			isFreeType = true;
 			levelIndicator.textContent = "Free type";
+			levelTitle.textContent = "Free typing";
+			levelSubject.textContent = "Type anything you want. Finish the run to see your WPM and time.";
+			editorFilename.textContent = "free_type.c";
+			typingHintIntro.textContent = "Type anything you want";
+			freeTypeBtn.textContent = "← Levels";
+			finishFreeTypeBtn.classList.remove("hidden");
+			typingInput.setAttribute("aria-label", "Type any code you want");
 			levelSelect.disabled = true;
 			previousLevelBtn.disabled = true;
 			nextLevelBtn.disabled = true;
 			randomSubjectBtn.disabled = true;
+			updateHud(0);
+			typingInput.focus();
+		}
+
+		freeTypeBtn.addEventListener("click", () => {
+			if (isFreeType) initLevel(0);
+			else startFreeType();
+		});
+
+		finishFreeTypeBtn.addEventListener("click", () => {
+			if (isFreeType && !isLevelComplete) completeLevel();
 		});
 
 		projectsCloseBtn.addEventListener("click", () => {
