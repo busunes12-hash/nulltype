@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>nulltype — C Norminette Typing Practice</title>
+	<title>nulltype — Code &amp; Theory Practice</title>
 	<link rel="icon" type="image/svg+xml" href="favicon.svg" />
 	<style>
 		:root {
@@ -100,6 +100,236 @@
 			display: flex;
 			flex-direction: column;
 			gap: 1.25rem;
+		}
+
+		.app.theory-view {
+			max-width: 1120px;
+		}
+
+		.mode-switch {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			padding: 0.25rem;
+			border: 1px solid var(--surface-border);
+			border-radius: 9px;
+			background: var(--surface);
+		}
+
+		.mode-button {
+			border: 0;
+			border-radius: 6px;
+			padding: 0.5rem 0.75rem;
+			background: transparent;
+			color: var(--muted);
+			font: 600 0.78rem var(--font-mono);
+			cursor: pointer;
+			white-space: nowrap;
+		}
+
+		.mode-button[aria-pressed="true"] {
+			background: var(--accent);
+			color: var(--bg);
+		}
+
+		.mode-button:focus-visible,
+		.theory-topic:focus-visible,
+		.theory-nav-button:focus-visible {
+			outline: 2px solid var(--accent);
+			outline-offset: 3px;
+		}
+
+		.theory-mode {
+			display: flex;
+			flex-direction: column;
+			gap: 1.25rem;
+		}
+
+		.theory-intro {
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+			padding: 0.5rem 0 0.25rem;
+		}
+
+		.theory-eyebrow,
+		.theory-topic-kicker {
+			color: var(--accent);
+			font: 600 0.72rem var(--font-mono);
+			letter-spacing: 0.08em;
+			text-transform: uppercase;
+		}
+
+		.theory-heading {
+			font: 700 clamp(1.65rem, 4vw, 2.35rem) var(--font-mono);
+			letter-spacing: -0.04em;
+		}
+
+		.theory-lede {
+			max-width: 68ch;
+			color: var(--text-sub);
+			font-size: 0.98rem;
+			line-height: 1.65;
+		}
+
+		.theory-layout {
+			display: grid;
+			grid-template-columns: 230px minmax(0, 1fr);
+			gap: 1rem;
+			align-items: start;
+		}
+
+		.theory-topic-list {
+			position: sticky;
+			top: 1rem;
+			display: flex;
+			flex-direction: column;
+			gap: 0.3rem;
+			padding: 0.65rem;
+			border: 1px solid var(--surface-border);
+			border-radius: 12px;
+			background: var(--surface);
+			max-height: min(70vh, 42rem);
+			overflow-y: auto;
+		}
+
+		.theory-topic {
+			width: 100%;
+			padding: 0.7rem 0.75rem;
+			border: 1px solid transparent;
+			border-radius: 8px;
+			background: transparent;
+			color: var(--text-sub);
+			font: 500 0.83rem var(--font-sans);
+			text-align: left;
+			cursor: pointer;
+			transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+		}
+
+		.theory-topic:hover {
+			color: var(--correct);
+			background: var(--bg);
+		}
+
+		.theory-topic.active {
+			color: var(--correct);
+			border-color: rgba(226, 183, 20, 0.4);
+			background: var(--accent-dim);
+		}
+
+		.theory-topic-index {
+			margin-right: 0.55rem;
+			color: var(--accent);
+			font: 0.72rem var(--font-mono);
+		}
+
+		.theory-article {
+			min-width: 0;
+			padding: clamp(1.2rem, 4vw, 2.2rem);
+			border: 1px solid var(--surface-border);
+			border-radius: 14px;
+			background: var(--surface);
+		}
+
+		.theory-article h2 {
+			margin: 0.55rem 0 0.8rem;
+			font: 700 clamp(1.45rem, 3vw, 2rem) var(--font-mono);
+			letter-spacing: -0.035em;
+		}
+
+		.theory-article > p {
+			max-width: 74ch;
+			color: var(--text-sub);
+			font-size: 0.98rem;
+			line-height: 1.7;
+		}
+
+		.theory-section {
+			margin-top: 1.8rem;
+			padding-top: 1.35rem;
+			border-top: 1px solid var(--surface-border);
+		}
+
+		.theory-section h3 {
+			margin-bottom: 0.55rem;
+			font: 650 1rem var(--font-mono);
+		}
+
+		.theory-section p,
+		.theory-section li {
+			color: var(--text-sub);
+			font-size: 0.9rem;
+			line-height: 1.7;
+		}
+
+		.theory-section ul {
+			padding-left: 1.3rem;
+			margin-top: 0.55rem;
+		}
+
+		.theory-section li + li {
+			margin-top: 0.35rem;
+		}
+
+		.theory-code {
+			margin-top: 0.8rem;
+			padding: 0.95rem 1rem;
+			border: 1px solid #333337;
+			border-radius: 9px;
+			background: var(--editor-bg);
+			color: var(--editor-fg);
+			font: 0.82rem/1.7 var(--font-mono);
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
+		}
+
+		.theory-takeaway {
+			margin-top: 1.6rem;
+			padding: 1rem 1.1rem;
+			border: 1px solid rgba(226, 183, 20, 0.3);
+			border-radius: 10px;
+			background: var(--accent-dim);
+		}
+
+		.theory-takeaway strong {
+			display: block;
+			margin-bottom: 0.35rem;
+			color: var(--accent);
+			font: 650 0.76rem var(--font-mono);
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+		}
+
+		.theory-takeaway p {
+			color: var(--correct);
+			font-size: 0.9rem;
+			line-height: 1.65;
+		}
+
+		.theory-navigation {
+			display: flex;
+			justify-content: space-between;
+			gap: 0.75rem;
+			margin-top: 1.5rem;
+		}
+
+		.theory-nav-button {
+			padding: 0.65rem 0.85rem;
+			border: 1px solid var(--surface-border);
+			border-radius: 8px;
+			background: var(--bg);
+			color: var(--correct);
+			font: 0.78rem var(--font-mono);
+			cursor: pointer;
+		}
+
+		.theory-nav-button:hover:not(:disabled) {
+			border-color: var(--accent);
+		}
+
+		.theory-nav-button:disabled {
+			color: #66666d;
+			cursor: not-allowed;
 		}
 
 		/* Top Bar */
@@ -911,6 +1141,20 @@
 			}
 			.topbar {
 				align-items: flex-start;
+				flex-wrap: wrap;
+			}
+			.mode-switch {
+				order: 3;
+				margin-left: auto;
+			}
+			.mode-button {
+				padding: 0.45rem 0.55rem;
+				font-size: 0.7rem;
+			}
+			.topbar .hud {
+				order: 4;
+				width: 100%;
+				justify-content: flex-end;
 			}
 			.hud {
 				gap: 0.75rem;
@@ -955,6 +1199,81 @@
 			.stats-grid {
 				grid-template-columns: 1fr;
 			}
+			.theory-layout {
+				grid-template-columns: 1fr;
+			}
+			.theory-topic-list {
+				position: static;
+				flex-direction: row;
+				max-height: none;
+				overflow-x: auto;
+			}
+			.theory-topic {
+				width: auto;
+				flex: 0 0 auto;
+				white-space: nowrap;
+			}
+		}
+
+		.theory-mode[hidden],
+		#code-mode[hidden],
+		.topbar .hud[hidden] {
+			display: none !important;
+		}
+
+		.theory-controls {
+			gap: 0.9rem;
+		}
+
+		.theory-controls .theory-topic-list {
+			position: static;
+			flex-direction: row;
+			flex-wrap: wrap;
+			max-height: none;
+			overflow: visible;
+			padding: 0;
+			border: 0;
+			background: transparent;
+		}
+
+		.theory-controls .theory-topic {
+			width: auto;
+			flex: 0 0 auto;
+			padding: 0.5rem 0.65rem;
+			border-color: var(--surface-border);
+			background: var(--surface);
+			white-space: nowrap;
+		}
+
+		.theory-selected-topic {
+			display: flex;
+			flex-direction: column;
+			gap: 0.3rem;
+		}
+
+		.theory-selected-title {
+			font: 700 1.25rem var(--font-mono);
+			letter-spacing: -0.02em;
+		}
+
+		.theory-selected-topic .theory-lede {
+			font-size: 0.88rem;
+		}
+
+		.code-stage.theory-text .code-container {
+			white-space: pre-wrap;
+			min-width: 0;
+			width: 100%;
+			max-width: 100%;
+			overflow-wrap: anywhere;
+		}
+
+		.code-stage.theory-text {
+			grid-template-columns: 3.5rem minmax(0, 1fr);
+		}
+
+		.code-stage.theory-text .char {
+			color: var(--editor-fg);
 		}
 
 		@media (pointer: coarse), (max-width: 700px) {
@@ -977,6 +1296,10 @@
 				</svg>
 				<span>nulltype</span>
 			</div>
+			<nav class="mode-switch" aria-label="Learning mode">
+				<button type="button" class="mode-button" id="code-mode-btn" aria-pressed="true">Code Mode</button>
+				<button type="button" class="mode-button" id="theory-mode-btn" aria-pressed="false">Theory Mode</button>
+			</nav>
 			<div class="hud" aria-live="polite">
 				<div class="hud-item">
 					<span>wpm</span>
@@ -993,6 +1316,7 @@
 			</div>
 		</header>
 
+		<div id="code-mode">
 		<section class="level-header">
 			<div class="level-meta">
 				<span class="level-pill" id="level-indicator">Level 1 / 4</span>
@@ -1008,6 +1332,21 @@
 			</div>
 			<p class="level-subject" id="level-subject"></p>
 		</section>
+		</div>
+
+		<section class="theory-mode theory-controls" id="theory-mode" hidden aria-labelledby="theory-page-title">
+			<header class="theory-intro">
+				<span class="theory-eyebrow">Theory typing</span>
+				<h1 class="theory-heading" id="theory-page-title">Learn by typing</h1>
+				<p class="theory-lede">Choose a concept, then type its lesson passage below. Your WPM, accuracy, and progress use the same practice tools as Code Mode.</p>
+			</header>
+			<nav class="theory-topic-list" id="theory-topic-list" aria-label="Theory topics"></nav>
+			<div class="theory-selected-topic">
+				<span class="theory-topic-kicker" id="theory-category">Systems</span>
+				<h2 class="theory-selected-title" id="theory-topic-title">Linux &amp; the shell</h2>
+				<p class="theory-lede" id="theory-topic-description"></p>
+			</div>
+		</section>
 
 		<div class="progress-track" id="typing-progress" role="progressbar" aria-label="Typing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
 			<div class="progress-fill" id="progress-fill"></div>
@@ -1016,15 +1355,15 @@
 		<section
 			class="code-stage"
 			id="code-stage"
-			aria-label="C code typing area"
+			aria-label="Typing practice area"
 		>
 			<div class="editor-tabbar" aria-hidden="true">
 				<div class="editor-tab">
 					<span class="editor-file-icon">C</span>
-					<span id="editor-filename">first_word.c</span>
+				<span id="editor-filename">first_word.c</span>
 					<span class="editor-tab-close">×</span>
 				</div>
-				<span class="editor-language">C</span>
+				<span class="editor-language" id="editor-language">C</span>
 			</div>
 			<div class="editor-gutter" id="line-numbers" aria-hidden="true"></div>
 			<div class="code-container" id="code-container">
@@ -1045,9 +1384,9 @@
 		<footer class="footer-bar">
 			<div class="hint-group" id="typing-instructions">
 				<span class="hint-intro" id="typing-hint-intro">Type the highlighted code</span>
-				<span><span class="kbd">Enter</span> auto-indents</span>
+				<span id="enter-hint"><span class="kbd">Enter</span> auto-indents</span>
 				<button type="button" class="btn-ghost touch-tab-button" id="touch-tab-btn" aria-label="Type a tab character">Tab</button>
-				<span><span class="kbd">Tab</span> then <span class="kbd">Enter</span> restarts</span>
+				<span id="restart-hint"><span class="kbd">Tab</span> then <span class="kbd">Enter</span> restarts</span>
 				<span class="status-msg" id="status-msg">Fix highlighted errors to complete (use arrow keys to navigate)</span>
 			</div>
 			<div class="footer-tools">
@@ -1113,6 +1452,7 @@
 	</div>
 
 	<script src="levels.js"></script>
+	<script src="theory.js"></script>
 	<script>
 		const CUSTOM_LEVELS_KEY = "42type_custom_levels_v1";
 		function isValidLevels(value) {
@@ -1143,6 +1483,8 @@
 				console.error("Could not load custom exercise data.", error);
 			}
 		})();
+		const codeLevelsData = levelsData.map((item) => ({ ...item }));
+		const theoryTopics = window.nulltypeTheoryTopics || [];
 
 		// DOM Elements
 		const hudWpm = document.getElementById("hud-wpm");
@@ -1192,6 +1534,18 @@
 		const freeTypeBtn = document.getElementById("free-type-btn");
 		const finishFreeTypeBtn = document.getElementById("finish-free-type-btn");
 		const typingHintIntro = document.getElementById("typing-hint-intro");
+		const enterHint = document.getElementById("enter-hint");
+		const restartHint = document.getElementById("restart-hint");
+		const editorLanguage = document.getElementById("editor-language");
+		const editorFileIcon = document.querySelector(".editor-file-icon");
+		const codeModeBtn = document.getElementById("code-mode-btn");
+		const theoryModeBtn = document.getElementById("theory-mode-btn");
+		const codeModeArea = document.getElementById("code-mode");
+		const theoryModeArea = document.getElementById("theory-mode");
+		const theoryTopicList = document.getElementById("theory-topic-list");
+		const theoryCategory = document.getElementById("theory-category");
+		const theoryTopicTitle = document.getElementById("theory-topic-title");
+		const theoryTopicDescription = document.getElementById("theory-topic-description");
 
 		const STORAGE_KEY = "42type_progress_v1";
 
@@ -1217,6 +1571,8 @@
 		let isSummaryOpen = false;
 		let isProjectsOpen = false;
 		let isFreeType = false;
+		let isTheoryMode = false;
+		let currentTheoryTopic = 0;
 		let freeTypeProject = null;
 		let freeTypeResults = null;
 		let activeGroupFilter = "All";
@@ -1392,6 +1748,7 @@
 		}
 
 		function populateLevelSelect() {
+			levelSelect.innerHTML = "";
 			levelsData.forEach((level, index) => {
 				const option = document.createElement("option");
 				option.value = String(index);
@@ -1399,6 +1756,81 @@
 				levelSelect.appendChild(option);
 			});
 		}
+
+		function renderTheoryTopics() {
+			theoryTopicList.innerHTML = "";
+			theoryTopics.forEach((topic, index) => {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.className = "theory-topic";
+				button.setAttribute("aria-current", "false");
+				button.textContent = topic.title;
+				button.addEventListener("click", () => selectTheoryTopic(index));
+				theoryTopicList.appendChild(button);
+			});
+			updateTheoryTopicHeader();
+		}
+
+		function updateTheoryTopicHeader() {
+			const topic = theoryTopics[currentTheoryTopic];
+			if (!topic) return;
+			theoryCategory.textContent = topic.category;
+			theoryTopicTitle.textContent = topic.title;
+			theoryTopicDescription.textContent = topic.description;
+			theoryTopicList.querySelectorAll(".theory-topic").forEach((button, index) => {
+				const active = index === currentTheoryTopic;
+				button.classList.toggle("active", active);
+				button.setAttribute("aria-current", active ? "true" : "false");
+			});
+		}
+
+		function selectTheoryTopic(index) {
+			if (!isTheoryMode || index < 0 || index >= theoryTopics.length) return;
+			currentTheoryTopic = index;
+			updateTheoryTopicHeader();
+			initLevel(index);
+		}
+
+		function setLearningMode(mode) {
+			const nextIsTheoryMode = mode === "theory";
+			if (nextIsTheoryMode === isTheoryMode) return;
+			stopTimer();
+			closeModal();
+			freeTypeProject = null;
+			freeTypeResults = null;
+			isFreeType = false;
+			isTheoryMode = nextIsTheoryMode;
+			levelResults = [];
+			currentTheoryTopic = 0;
+			const nextLevels = nextIsTheoryMode
+				? theoryTopics.map((topic, index) => ({
+					level: index + 1,
+					group: "Theory",
+					title: topic.title,
+					subject: topic.description,
+					code: topic.passage
+				}))
+				: codeLevelsData.map((level) => ({ ...level }));
+			levelsData.splice(0, levelsData.length, ...nextLevels);
+			populateLevelSelect();
+			codeModeArea.hidden = nextIsTheoryMode;
+			theoryModeArea.hidden = !nextIsTheoryMode;
+			codeModeBtn.setAttribute("aria-pressed", String(!nextIsTheoryMode));
+			theoryModeBtn.setAttribute("aria-pressed", String(nextIsTheoryMode));
+			freeTypeBtn.classList.toggle("hidden", nextIsTheoryMode);
+			finishFreeTypeBtn.classList.add("hidden");
+			touchTabBtn.classList.toggle("hidden", nextIsTheoryMode);
+			codeStage.classList.toggle("theory-text", nextIsTheoryMode);
+			typingProgress.setAttribute("aria-label", nextIsTheoryMode ? "Lesson typing progress" : "Typing progress");
+			if (nextIsTheoryMode) renderTheoryTopics();
+			try {
+				localStorage.setItem("nulltype_mode_v1", nextIsTheoryMode ? "theory" : "code");
+			} catch {}
+			initLevel(0, false);
+		}
+
+		codeModeBtn.addEventListener("click", () => setLearningMode("code"));
+		theoryModeBtn.addEventListener("click", () => setLearningMode("theory"));
 
 		function initLevel(index, focusInput = true, keepFreeProject = false) {
 			if (freeTypeProject && !keepFreeProject) {
@@ -1410,8 +1842,9 @@
 			levelSelect.disabled = false;
 			finishFreeTypeBtn.classList.add("hidden");
 			freeTypeBtn.textContent = "⌨ Free type";
-			typingHintIntro.textContent = "Type the highlighted code";
-			typingInput.setAttribute("aria-label", "Type the highlighted C code");
+			typingHintIntro.textContent = isTheoryMode ? "Type the highlighted lesson" : "Type the highlighted code";
+			enterHint.hidden = isTheoryMode;
+			typingInput.setAttribute("aria-label", isTheoryMode ? "Type the highlighted lesson text" : "Type the highlighted C code");
 			currentLevelIndex = index;
 			const level = levelsData[currentLevelIndex];
 
@@ -1429,13 +1862,17 @@
 			statusMsg.classList.remove("visible");
 
 			const groupPrefix = level.group ? `${level.group.replace("_", " ")} · ` : "";
-			levelIndicator.textContent = `${groupPrefix}${level.level} / ${levelsData.length}`;
+			levelIndicator.textContent = isTheoryMode
+				? `Theory ${level.level} / ${levelsData.length}`
+				: `${groupPrefix}${level.level} / ${levelsData.length}`;
 			const currentGroup = level.group || "Subjects";
 			const groupIndices = getGroupIndices(currentGroup);
 
 			levelTitle.textContent = level.title;
 			levelSubject.textContent = level.subject;
-			editorFilename.textContent = `${level.title}.c`;
+			editorFilename.textContent = isTheoryMode ? "lesson.txt" : `${level.title}.c`;
+			editorLanguage.textContent = isTheoryMode ? "TEXT" : "C";
+			editorFileIcon.textContent = isTheoryMode ? "T" : "C";
 			levelSelect.value = String(index);
 			previousLevelBtn.disabled = index === 0;
 			nextLevelBtn.disabled = index === levelsData.length - 1;
@@ -1509,7 +1946,7 @@
 		}
 
 		function renderCode() {
-			const syntaxClasses = tokenizeCCode(chars.join(""));
+			const syntaxClasses = isTheoryMode ? new Array(chars.length).fill("") : tokenizeCCode(chars.join(""));
 			lineStartIndices = [0];
 			chars.forEach((ch, index) => {
 				if (ch === "\n") lineStartIndices.push(index + 1);
@@ -1912,7 +2349,7 @@
 
 		function showLevelModal(wpm, elapsedSec, acc, isNewBest) {
 			isSummaryOpen = false;
-			modalKicker.textContent = isFreeType ? "Free typing complete" : `Level ${levelsData[currentLevelIndex].level} / ${levelsData.length} Complete`;
+			modalKicker.textContent = isFreeType ? "Free typing complete" : isTheoryMode ? `Theory lesson ${levelsData[currentLevelIndex].level} complete` : `Level ${levelsData[currentLevelIndex].level} / ${levelsData.length} Complete`;
 			modalTitle.textContent = isFreeType ? "Your code performance" : levelsData[currentLevelIndex].title;
 			modalBestBadge.classList.toggle("hidden", !isNewBest);
 			statWpmLabel.textContent = "WPM";
@@ -1923,7 +2360,11 @@
 			modalAcc.textContent = isFreeType ? "—" : `${acc}%`;
 			modalRetryBtn.classList.remove("hidden");
 			modalReviewBtn.classList.toggle("hidden", !isFreeType);
-			modalNextBtn.textContent = isFreeType ? "Type more code ↵" : currentLevelIndex < levelsData.length - 1 ? "Next Level ↵" : "Choose a level";
+			modalNextBtn.textContent = isFreeType
+				? "Type more code ↵"
+				: isTheoryMode
+					? currentLevelIndex < levelsData.length - 1 ? "Next topic ↵" : "Start over ↵"
+					: currentLevelIndex < levelsData.length - 1 ? "Next Level ↵" : "Choose a level";
 			modalReturnFocus = document.activeElement;
 			modalOverlay.hidden = false;
 			modalOverlay.classList.add("open");
@@ -1939,8 +2380,8 @@
 			const avgWpm = Math.round(completed.reduce((sum, r) => sum + r.wpm, 0) / count);
 			const avgAcc = Math.round(completed.reduce((sum, r) => sum + r.acc, 0) / count);
 
-			modalKicker.textContent = "All Levels Complete";
-			modalTitle.textContent = "nulltype Summary";
+			modalKicker.textContent = isTheoryMode ? "All Theory Lessons Complete" : "All Levels Complete";
+			modalTitle.textContent = isTheoryMode ? "Theory Mode Complete" : "nulltype Summary";
 			modalBestBadge.classList.add("hidden");
 			statWpmLabel.textContent = "Avg WPM";
 			statTimeLabel.textContent = "Total Time";
@@ -1977,6 +2418,9 @@
 				initLevel(0);
 			} else if (currentLevelIndex < levelsData.length - 1) {
 				initLevel(currentLevelIndex + 1);
+			} else if (isTheoryMode) {
+				levelResults = [];
+				initLevel(0);
 			} else {
 				isLevelComplete = false;
 				closeModal();
@@ -2082,7 +2526,9 @@
 			// Prevent Tab from moving browser focus
 			if (e.key === "Tab") {
 				e.preventDefault();
+				e.stopPropagation();
 				handleTabKey();
+				typingInput.focus({ preventScroll: true });
 				return;
 			}
 			if (e.key !== "Enter") tabPressedAt = 0;
@@ -2287,6 +2733,11 @@
 		const startIdx = Math.max(0, Math.min(levelsData.length - 1, parseInt(urlParams.get("level") || "0", 10) || 0));
 		populateLevelSelect();
 		initLevel(startIdx, false);
+		let initialMode = "code";
+		try {
+			if (localStorage.getItem("nulltype_mode_v1") === "theory") initialMode = "theory";
+		} catch {}
+		if (initialMode === "theory") setLearningMode("theory");
 	</script>
 </body>
 </html>
