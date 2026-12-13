@@ -338,6 +338,12 @@
 			align-items: center;
 			justify-content: space-between;
 			gap: 1rem;
+			position: sticky;
+			top: 0;
+			z-index: 30;
+			padding: 0.55rem;
+			margin: -0.55rem;
+			background: var(--bg);
 		}
 
 		.brand {
@@ -2499,6 +2505,14 @@
 			}
 		}
 
+		codeStage.addEventListener("keydown", (event) => {
+			if (event.key !== "Tab" || isLevelComplete || !modalOverlay.hidden || !projectsOverlay.hidden) return;
+			event.preventDefault();
+			event.stopPropagation();
+			handleTabKey();
+			typingInput.focus({ preventScroll: true });
+		}, true);
+
 		// Keyboard Handling
 		document.addEventListener("keydown", (e) => {
 			if (!modalOverlay.hidden && handleDialogKeydown(e, modalOverlay, closeModal)) {
@@ -2523,14 +2537,6 @@
 				return;
 			}
 
-			// Prevent Tab from moving browser focus
-			if (e.key === "Tab") {
-				e.preventDefault();
-				e.stopPropagation();
-				handleTabKey();
-				typingInput.focus({ preventScroll: true });
-				return;
-			}
 			if (e.key !== "Enter") tabPressedAt = 0;
 
 			// Ignore modifier shortcuts (Ctrl+C, Ctrl+R, etc.)
