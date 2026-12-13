@@ -1276,10 +1276,26 @@
 
 		.code-stage.theory-text {
 			grid-template-columns: 3.5rem minmax(0, 1fr);
+			height: calc(40px + 2.3rem + 4.5rem);
+			max-height: none;
+			min-height: 0;
+			padding: 0;
+			overflow-y: auto;
 		}
 
 		.code-stage.theory-text .char {
 			color: var(--editor-fg);
+		}
+
+		.code-stage.theory-text .code-container,
+		.code-stage.theory-text .editor-gutter {
+			line-height: 1.5rem;
+			padding-top: 1.15rem;
+			padding-bottom: 1.15rem;
+		}
+
+		.code-stage.theory-text .active-line {
+			height: 1.5rem;
 		}
 
 		@media (pointer: coarse), (max-width: 700px) {
@@ -1344,7 +1360,7 @@
 			<header class="theory-intro">
 				<span class="theory-eyebrow">Theory typing</span>
 				<h1 class="theory-heading" id="theory-page-title">Learn by typing</h1>
-				<p class="theory-lede">Choose a concept, then type its lesson passage below. Your WPM, accuracy, and progress use the same practice tools as Code Mode.</p>
+				<p class="theory-lede">A subject is suggested at random. Type the passage exactly as it appears; the text scrolls forward three lines at a time. Your WPM and accuracy update as you type.</p>
 			</header>
 			<nav class="theory-topic-list" id="theory-topic-list" aria-label="Theory topics"></nav>
 			<div class="theory-selected-topic">
@@ -1361,6 +1377,7 @@
 		<section
 			class="code-stage"
 			id="code-stage"
+			tabindex="0"
 			aria-label="Typing practice area"
 		>
 			<div class="editor-tabbar" aria-hidden="true">
@@ -1807,7 +1824,7 @@
 			isFreeType = false;
 			isTheoryMode = nextIsTheoryMode;
 			levelResults = [];
-			currentTheoryTopic = 0;
+			currentTheoryTopic = Math.floor(Math.random() * theoryTopics.length);
 			const nextLevels = nextIsTheoryMode
 				? theoryTopics.map((topic, index) => ({
 					level: index + 1,
@@ -1832,7 +1849,7 @@
 			try {
 				localStorage.setItem("nulltype_mode_v1", nextIsTheoryMode ? "theory" : "code");
 			} catch {}
-			initLevel(0, false);
+			initLevel(nextIsTheoryMode ? currentTheoryTopic : 0, false);
 		}
 
 		codeModeBtn.addEventListener("click", () => setLearningMode("code"));
@@ -2505,8 +2522,9 @@
 			}
 		}
 
-		codeStage.addEventListener("keydown", (event) => {
+		document.addEventListener("keydown", (event) => {
 			if (event.key !== "Tab" || isLevelComplete || !modalOverlay.hidden || !projectsOverlay.hidden) return;
+			if (document.activeElement !== typingInput && document.activeElement !== codeStage) return;
 			event.preventDefault();
 			event.stopPropagation();
 			handleTabKey();
